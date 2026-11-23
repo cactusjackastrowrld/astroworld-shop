@@ -176,6 +176,7 @@ form.grid{display:grid;gap:12px}
 .modal-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:460px;width:100%;position:relative}
 .modal-box h3{margin:0 0 16px;font:400 20px Bungee;color:var(--yel)}
 .modal-close{position:absolute;top:14px;right:14px;background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer}
+body:not(.is-owner) .owner-only{display:none!important}
 </style>
 </head>
 <body>
@@ -308,7 +309,7 @@ form.grid{display:grid;gap:12px}
       <div class="stat"><div class="stat-label">Open Chats</div><div class="stat-val" id="sChat">0</div><div class="stat-sub">waiting for reply</div></div>
     </div>
     <div class="g2">
-      <div class="card">
+      <div class="card owner-only">
         <h2>⚡ Quick Bot Message</h2>
         <form id="quickBotF" class="grid">
           <textarea id="qBotMsg" placeholder="Type an announcement or alert..."></textarea>
@@ -411,7 +412,7 @@ form.grid{display:grid;gap:12px}
           <button class="btn cyan" type="submit">🚀 Publish Title</button>
         </form>
       </div>
-      <div class="card">
+      <div class="card owner-only">
         <h2>🤖 Custom Telegram Post</h2>
         <form id="customTgF" class="grid">
           <label>Message Text * <textarea id="tgMsg" placeholder="Announcement text..." required></textarea></label>
@@ -429,7 +430,7 @@ form.grid{display:grid;gap:12px}
         <div class="chat-list" id="convList">
           <div class="chat-list-head">
             <b>💬 CONVERSATIONS</b>
-            <button class="btn alt sm" style="padding:3px 8px;font-size:11px" title="Delete all closed chats" onclick="deleteClosedChats()">🧹 Clear closed</button>
+            <button class="btn alt sm owner-only" style="padding:3px 8px;font-size:11px" title="Delete all closed chats" onclick="deleteClosedChats()">🧹 Clear closed</button>
             <button class="btn alt sm" style="padding:3px 8px;font-size:11px" title="Refresh" onclick="loadConversations()">↻</button>
           </div>
           <div class="chat-filters" id="chatFilters">
@@ -458,7 +459,7 @@ form.grid{display:grid;gap:12px}
               </div>
               <div class="chat-header-actions">
                 <button class="btn alt sm" id="btnCloseChat" onclick="closeConversation()">✕ Close</button>
-                <button class="btn danger sm" onclick="deleteConversation(activeConvId)">🗑 Delete</button>
+                <button class="btn danger sm owner-only" onclick="deleteConversation(activeConvId)">🗑 Delete</button>
               </div>
             </div>
             <div class="chat-msgs" id="chatMsgs"></div>
@@ -594,6 +595,7 @@ function checkAuth() {
     if ($("#profUser")) { $("#profUser").value = ME.username || ""; }
     // Show owner-only controls
     const isOwner = ME.role === "Owner";
+    document.body.classList.toggle("is-owner", isOwner);
     if ($("#btnAddAdmin")) $("#btnAddAdmin").style.display = isOwner ? "flex" : "none";
     if ($("#btnForceLogoutAll")) $("#btnForceLogoutAll").style.display = isOwner ? "flex" : "none";
     if (ME.must_change_password) {
@@ -605,6 +607,7 @@ function checkAuth() {
     }
   } else {
     stopPolling();
+    document.body.classList.remove("is-owner");
     $("#login-modal").style.display = "grid";
     $("#app").style.display = "none";
     if ($("#logU")) { $("#logU").value = ""; $("#logP").value = ""; $("#logMsg").textContent = ""; }
@@ -765,7 +768,7 @@ async function loadBookings() {
     tdSt.appendChild(sel);
 
     const tdAct = mk("td");
-    const btnDel = mk("button", "btn danger sm", "🗑");
+    const btnDel = mk("button", "btn danger sm owner-only", "🗑");
     btnDel.addEventListener("click", () => del("bookings", b.id, loadBookings));
     tdAct.appendChild(btnDel);
 
@@ -825,7 +828,7 @@ async function loadRequests() {
     tdSt.appendChild(sel);
 
     const tdAct = mk("td");
-    const btnDel = mk("button", "btn danger sm", "🗑");
+    const btnDel = mk("button", "btn danger sm owner-only", "🗑");
     btnDel.addEventListener("click", () => del("requests", b.id, loadRequests));
     tdAct.appendChild(btnDel);
 
@@ -859,7 +862,7 @@ async function loadReviews() {
     tdAct.style.whiteSpace = "nowrap";
     const btnTog = mk("button", "btn " + (isLive ? "alt" : "grn") + " sm", isLive ? "Hide" : "✅ Approve");
     btnTog.addEventListener("click", () => window.toggleRv(rv.id, isLive ? "pending" : "approved"));
-    const btnDel = mk("button", "btn danger sm", "🗑");
+    const btnDel = mk("button", "btn danger sm owner-only", "🗑");
     btnDel.style.marginLeft = "4px";
     btnDel.addEventListener("click", () => del("reviews", rv.id, loadReviews));
     tdAct.append(btnTog, btnDel);
@@ -916,7 +919,7 @@ function renderCatalog(items) {
     const btnTr = mk("button", "btn " + (c.trending ? "alt" : "cyan") + " sm", c.trending ? "Untrend" : "🔥 Trend");
     btnTr.style.flex = "1";
     btnTr.addEventListener("click", () => window.toggleTrend(c.id, !c.trending));
-    const btnDel = mk("button", "btn danger sm", "🗑");
+    const btnDel = mk("button", "btn danger sm owner-only", "🗑");
     btnDel.addEventListener("click", () => del("catalog", c.id, loadCatalog));
     acts.append(btnEdit, btnTr, btnDel);
     body.append(titleEl, subtEl, genEl, acts);
@@ -1184,7 +1187,7 @@ function renderConversations() {
     stTag.style.cssText = "font-size:10px;padding:1px 7px";
     stWrap.appendChild(stTag);
     body.append(top, prevEl, stWrap);
-    const btnDel = mk("button", "cdel", "🗑");
+    const btnDel = mk("button", "cdel owner-only", "🗑");
     btnDel.title = "Delete chat";
     el.addEventListener("click", () => openConversation(c));
     btnDel.addEventListener("click", e => { e.stopPropagation(); deleteConversation(c.id); });
