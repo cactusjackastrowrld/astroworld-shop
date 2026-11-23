@@ -76,9 +76,150 @@ textarea{min-height:84px;resize:vertical}
 footer{border-top:1px solid var(--line);padding:30px 0 90px;color:var(--mut);text-align:center}
 footer .logo{font-size:22px;margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;scroll-behavior:auto!important}}
+/* FESTIVE2026:START */
+/* 2026-2027 Automatic Festive Season Themes (Dec 1-24, Dec 25-31 Christmas, Jan 1-7 New Year 2027) */
+#festive-bg,#festive-lights,#festive-banner,#festive-ld-msg,#festive-hero-badge{display:none}
+body.festive-on #festive-bg{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+body.festive-on #festive-lights{display:flex;justify-content:space-around;align-items:flex-start;position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:20px;z-index:55;pointer-events:none;overflow:hidden}
+#festive-lights i{display:block;width:9px;height:13px;border-radius:50% 50% 60% 60%;margin-top:-2px;box-shadow:0 0 12px currentColor;animation:fTwinkle 2.2s ease-in-out infinite alternate}
+#festive-lights i:nth-child(4n+1){color:#ff4d6d;background:#ff4d6d;animation-delay:0s}
+#festive-lights i:nth-child(4n+2){color:#ffd23f;background:#ffd23f;animation-delay:.5s}
+#festive-lights i:nth-child(4n+3){color:#39ff88;background:#39ff88;animation-delay:1s}
+#festive-lights i:nth-child(4n){color:#2ee6ff;background:#2ee6ff;animation-delay:1.5s}
+@keyframes fTwinkle{0%{opacity:.45;transform:scale(.88)}100%{opacity:1;transform:scale(1.12)}}
+
+body.festive-on #festive-banner{display:block;position:relative;z-index:45;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+body.festive-on #festive-banner.f-hidden{display:none}
+#festive-banner .fb-wrap{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center}
+#festive-banner .fb-txt{font-weight:700;color:#fff}
+#festive-banner .fb-sub{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#ffffff1a;color:#fff;letter-spacing:.03em}
+#festive-banner .fb-wa{padding:6px 13px;font-size:13px;border-radius:99px}
+#festive-banner .fb-x{background:#ffffff14;border:1px solid #ffffff33;color:#fff;border-radius:99px;width:28px;height:28px;cursor:pointer;font:700 15px/1 Outfit,sans-serif;display:inline-grid;place-items:center}
+#festive-banner .fb-x:hover{background:#ffffff2b}
+
+body.festive-on #festive-ld-msg{display:inline-block;margin:14px auto 0;padding:6px 16px;border-radius:99px;font:700 15px/1.2 Outfit,sans-serif;letter-spacing:.03em;border:1px solid #ffffff33;background:#ffffff14;color:#fff}
+body.festive-on #festive-hero-badge{display:inline-flex;align-items:center;gap:8px;margin:0 auto 16px;padding:7px 16px;border-radius:99px;font:700 14px/1.2 Outfit,sans-serif;letter-spacing:.03em;border:1px solid #ffffff33;color:#fff}
+
+/* Snowflakes / Sparkles particles */
+#festive-bg .f-pt{position:absolute;top:-14px;border-radius:50%;pointer-events:none;will-change:transform,opacity}
+@keyframes fFall{0%{transform:translate3d(0,-10px,0) rotate(0deg);opacity:0}12%{opacity:.85}88%{opacity:.75}100%{transform:translate3d(var(--dx,24px),105vh,0) rotate(360deg);opacity:0}}
+@keyframes fBurst{0%{transform:scale(.15);opacity:0}25%{opacity:.95}100%{transform:scale(1.65);opacity:0}}
+
+/* Phase 1: Festive Season (Dec 1 - Dec 24) — Cosmic Pine, Gold & Ruby */
+body.theme-festive-prep{--bg:#060c18;--panel:#0e172a;--line:#2d4a6e}
+body.theme-festive-prep::before{background:#060c18}
+body.theme-festive-prep nav{background:#060c18eb}
+body.theme-festive-prep #ld{background:radial-gradient(circle at 50% 35%,#162b47 0%,#060c18 72%)}
+body.theme-festive-prep #festive-bg{background:radial-gradient(circle at 18% 12%,#ffd23f1c,transparent 42%),radial-gradient(circle at 82% 20%,#39ff8818,transparent 45%),radial-gradient(circle at 50% 90%,#ff3d9a16,transparent 50%)}
+body.theme-festive-prep #festive-banner{background:linear-gradient(90deg,#122940,#1c3b2f,#2d1838)}
+body.theme-festive-prep #festive-hero-badge{background:linear-gradient(90deg,#ffd23f26,#39ff8826);border-color:#ffd23f88;color:#ffe680}
+body.theme-festive-prep h2{color:#ffd23f}
+body.theme-festive-prep .card{box-shadow:0 0 22px #ffd23f0d}
+
+/* Phase 2: Merry Christmas (Dec 25 - Dec 31) — Crimson, Evergreen & Gold */
+body.theme-christmas{--bg:#12050a;--panel:#1c0b12;--line:#6b263b}
+body.theme-christmas::before{background:#12050a}
+body.theme-christmas nav{background:#12050aeb;border-bottom-color:#7a2b42}
+body.theme-christmas #ld{background:radial-gradient(circle at 50% 30%,#380c1c 0%,#0b1f15 62%,#12050a 100%)}
+body.theme-christmas #festive-bg{background:radial-gradient(circle at 20% 10%,#ff335526,transparent 44%),radial-gradient(circle at 82% 18%,#22c55e22,transparent 46%),radial-gradient(circle at 50% 85%,#ffd23f1c,transparent 50%)}
+body.theme-christmas #festive-banner{background:linear-gradient(90deg,#6e0f24,#14472c,#6e0f24);border-bottom-color:#ffd23f66}
+body.theme-christmas #festive-hero-badge{background:linear-gradient(90deg,#ff335533,#22c55e33);border-color:#ffd23faa;color:#fff3c4;box-shadow:0 0 20px #ff335533}
+body.theme-christmas #festive-lights i:nth-child(3n+1){color:#ff3355;background:#ff3355}
+body.theme-christmas #festive-lights i:nth-child(3n+2){color:#ffd23f;background:#ffd23f}
+body.theme-christmas #festive-lights i:nth-child(3n){color:#39ff88;background:#39ff88}
+body.theme-christmas h2{color:#ffd23f}
+body.theme-christmas .card{box-shadow:0 0 24px #ff335514}
+
+/* Phase 3: Happy New Year 2027 (Jan 1 - Jan 7) — Midnight Gold, Cyan & Fireworks */
+body.theme-newyear-2027{--bg:#060414;--panel:#110b2b;--line:#5b4399}
+body.theme-newyear-2027::before{background:#060414}
+body.theme-newyear-2027 nav{background:#060414eb;border-bottom-color:#ffd23f55}
+body.theme-newyear-2027 #ld{background:radial-gradient(circle at 50% 30%,#271559 0%,#060414 74%)}
+body.theme-newyear-2027 #festive-bg{background:radial-gradient(circle at 22% 16%,#ffd23f24,transparent 42%),radial-gradient(circle at 78% 22%,#2ee6ff22,transparent 44%),radial-gradient(circle at 50% 82%,#ff3d9a22,transparent 48%)}
+body.theme-newyear-2027 #festive-banner{background:linear-gradient(90deg,#20104a,#3a2308,#122b47);border-bottom-color:#ffd23f77}
+body.theme-newyear-2027 #festive-hero-badge{background:linear-gradient(90deg,#ffd23f33,#2ee6ff2b);border-color:#ffd23fcc;color:#fff4b8;box-shadow:0 0 24px #ffd23f38}
+body.theme-newyear-2027 #festive-lights i:nth-child(3n+1){color:#ffd23f;background:#ffd23f}
+body.theme-newyear-2027 #festive-lights i:nth-child(3n+2){color:#2ee6ff;background:#2ee6ff}
+body.theme-newyear-2027 #festive-lights i:nth-child(3n){color:#ff3d9a;background:#ff3d9a}
+body.theme-newyear-2027 h2{color:#ffd23f;text-shadow:0 0 20px #ffd23f44}
+body.theme-newyear-2027 .card{box-shadow:0 0 24px #ffd23f14}
+#festive-bg .f-fw{position:absolute;width:120px;height:120px;border-radius:50%;border:2px dashed #ffd23f;box-shadow:0 0 22px #ffd23f66,inset 0 0 18px #2ee6ff55;animation:fBurst 3.6s ease-out infinite;opacity:0}
+
+/* Keep chat & WhatsApp buttons crystal clear on all festive themes */
+body.festive-on .fab,body.festive-on #cw-btn,body.festive-on #cw-box{z-index:75}
+
+@media(prefers-reduced-motion:reduce){
+  #festive-lights i,#festive-bg .f-pt,#festive-bg .f-fw{animation:none!important}
+  #festive-bg .f-pt,#festive-bg .f-fw{display:none!important}
+}
+/* FESTIVE2026:END */
 </style>
 </head>
 <body>
+<!-- FESTIVE2026:START -->
+<script>
+window.FESTIVE_CAMPAIGN = {
+  enabled: true,
+  phases: [
+    {
+      id: "festive-prep",
+      start: "2026-12-01T00:00:00+03:00",
+      end:   "2026-12-25T00:00:00+03:00",
+      loaderMsg: "Festive season is here! ✨",
+      heroBadge: "🎄 Festive Season at Astro World Cyber ✨",
+      bannerText: "🎄 Festive Season is here! Holiday prints, cards, movies & tech services ready.",
+      bannerSub: "Dec 1 – Dec 24",
+      waText: "Hi Astro World, I'd like to ask about your festive season services!"
+    },
+    {
+      id: "christmas",
+      start: "2026-12-25T00:00:00+03:00",
+      end:   "2027-01-01T00:00:00+03:00",
+      loaderMsg: "Merry Christmas! 🎅🎄",
+      heroBadge: "🎅 Merry Christmas from Astro World Cyber! 🎄",
+      bannerText: "🎅 Merry Christmas! Wishing all our customers joy, peace & great movies.",
+      bannerSub: "Dec 25 – Dec 31",
+      waText: "Merry Christmas Astro World! I have a quick inquiry."
+    },
+    {
+      id: "newyear-2027",
+      start: "2027-01-01T00:00:00+03:00",
+      end:   "2027-01-08T00:00:00+03:00",
+      loaderMsg: "Happy New Year 2027! 🎆",
+      heroBadge: "🎆 Happy New Year 2027 from Astro World Cyber! ✨",
+      bannerText: "🎆 Happy New Year 2027! Wishing you a bright, successful year ahead.",
+      bannerSub: "Jan 1 – Jan 7, 2027",
+      waText: "Happy New Year 2027 Astro World! I'd like to book a service."
+    }
+  ],
+  getActive: function(nowMs) {
+    if (!this.enabled) return null;
+    try {
+      var p = new URLSearchParams(location.search).get("preview");
+      if (p) {
+        for (var j = 0; j < this.phases.length; j++) {
+          if (this.phases[j].id === p) return this.phases[j];
+        }
+      }
+    } catch (_) {}
+    var t = typeof nowMs === "number" ? nowMs : Date.now();
+    for (var i = 0; i < this.phases.length; i++) {
+      var ph = this.phases[i];
+      if (t >= Date.parse(ph.start) && t < Date.parse(ph.end)) return ph;
+    }
+    return null;
+  }
+};
+(function(){
+  var active = window.FESTIVE_CAMPAIGN.getActive();
+  if (active) {
+    document.body.classList.add("festive-on", "theme-" + active.id);
+  }
+})();
+</script>
+<div id="festive-bg" aria-hidden="true"></div>
+<div id="festive-lights" aria-hidden="true"></div>
+<!-- FESTIVE2026:END -->
 <canvas id="stars"></canvas>
 
 <div id="ld" role="status" aria-label="Loading Astro World">
@@ -95,10 +236,21 @@ footer .logo{font-size:22px;margin-bottom:6px}
       </g>
     </svg>
     <h1 class="logo" data-logo></h1>
+    <!-- FESTIVE2026:START --><div id="festive-ld-msg"></div><!-- FESTIVE2026:END -->
     <div class="bar"><i></i></div>
   </div>
 </div>
 
+<!-- FESTIVE2026:START -->
+<aside id="festive-banner" role="region" aria-label="Festive greeting">
+  <div class="fb-wrap">
+    <span class="fb-txt" id="fb-txt"></span>
+    <span class="fb-sub" id="fb-sub"></span>
+    <a class="btn wa fb-wa" id="fb-wa" href="#">WhatsApp us</a>
+    <button type="button" class="fb-x" id="fb-x" aria-label="Dismiss festive banner">×</button>
+  </div>
+</aside>
+<!-- FESTIVE2026:END -->
 <nav><div class="wrap">
   <div class="logo" data-logo></div><span class="sp"></span>
   <a class="lk" href="#services">Services</a><a class="lk" href="#movies">Movies</a><a class="lk" href="#book">Book</a><a class="lk" href="#reviews">Reviews</a><a class="lk" href="#contact">Contact</a>
@@ -107,6 +259,7 @@ footer .logo{font-size:22px;margin-bottom:6px}
 
 <main class="wrap">
   <header class="hero">
+    <!-- FESTIVE2026:START --><div id="festive-hero-badge"></div><!-- FESTIVE2026:END -->
     <h2 class="logo" data-logo style="color:inherit"></h2>
     <p>Tech today. Possibilities forever. Your one stop digital shop for government services, printing, design, software and more.</p>
     <div class="row"><a class="btn" href="#book">Book a service</a><a class="btn alt" href="#movies">Request a movie</a><a class="btn wa" data-wa="Hi Astro World, I have a question.">Ask us live</a></div>
@@ -809,6 +962,127 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
 })();
 </script>
 <!-- ===== END CUSTOMER CHAT WIDGET ===== -->
+
+<!-- FESTIVE2026:START -->
+<script>
+(function(){
+  var cfg = window.FESTIVE_CAMPAIGN;
+  if (!cfg) return;
+  var currentId = null;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var phaseClasses = cfg.phases.map(function(p){ return "theme-" + p.id; });
+
+  function storageKey(id) { return "festive2026_dismiss_" + id; }
+  function isDismissed(id) { try { return sessionStorage.getItem(storageKey(id)) === "1"; } catch (_) { return false; } }
+  function setDismissed(id) { try { sessionStorage.setItem(storageKey(id), "1"); } catch (_) {} }
+
+  function buildLights() {
+    var box = document.getElementById("festive-lights");
+    if (!box) return;
+    box.replaceChildren();
+    var count = Math.min(28, Math.max(12, Math.floor(innerWidth / 52)));
+    for (var i = 0; i < count; i++) box.appendChild(document.createElement("i"));
+  }
+
+  function buildParticles(id) {
+    var bg = document.getElementById("festive-bg");
+    if (!bg) return;
+    bg.replaceChildren();
+    if (reduced) return;
+    var isNY = id === "newyear-2027";
+    var colors = isNY ? ["#ffd23f", "#2ee6ff", "#ff3d9a", "#ffffff"]
+      : id === "christmas" ? ["#ffffff", "#ffd23f", "#ffe8ee", "#b8ffd6"]
+      : ["#ffffff", "#ffe680", "#d9f3ff"];
+    var n = isNY ? 24 : 26;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("span");
+      p.className = "f-pt";
+      var sz = (isNY ? 4 : 3) + Math.random() * (isNY ? 5 : 4);
+      p.style.width = sz + "px";
+      p.style.height = sz + "px";
+      p.style.left = (Math.random() * 100).toFixed(1) + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.boxShadow = "0 0 " + (sz * 2) + "px " + colors[i % colors.length];
+      p.style.setProperty("--dx", ((Math.random() - 0.5) * 80).toFixed(0) + "px");
+      var dur = (6 + Math.random() * 7).toFixed(1) + "s";
+      var del = (Math.random() * 6).toFixed(1) + "s";
+      p.style.animation = "fFall " + dur + " linear " + del + " infinite";
+      bg.appendChild(p);
+    }
+    if (isNY) {
+      var bursts = [
+        { l: "14%", t: "18%", d: "0s", c: "#ffd23f" },
+        { l: "78%", t: "14%", d: "1.2s", c: "#2ee6ff" },
+        { l: "48%", t: "28%", d: "2.4s", c: "#ff3d9a" }
+      ];
+      bursts.forEach(function(b){
+        var fw = document.createElement("span");
+        fw.className = "f-fw";
+        fw.style.left = b.l;
+        fw.style.top = b.t;
+        fw.style.borderColor = b.c;
+        fw.style.animationDelay = b.d;
+        bg.appendChild(fw);
+      });
+    }
+  }
+
+  function applyPhase() {
+    var active = cfg.getActive();
+    var nextId = active ? active.id : null;
+    if (nextId === currentId) return;
+    currentId = nextId;
+
+    document.body.classList.remove("festive-on");
+    phaseClasses.forEach(function(c){ document.body.classList.remove(c); });
+
+    var bg = document.getElementById("festive-bg");
+    var lights = document.getElementById("festive-lights");
+    var banner = document.getElementById("festive-banner");
+    var ldMsg = document.getElementById("festive-ld-msg");
+    var heroBadge = document.getElementById("festive-hero-badge");
+
+    if (!active) {
+      if (bg) bg.replaceChildren();
+      if (lights) lights.replaceChildren();
+      if (ldMsg) ldMsg.textContent = "";
+      if (heroBadge) heroBadge.textContent = "";
+      return;
+    }
+
+    document.body.classList.add("festive-on", "theme-" + active.id);
+    if (ldMsg) ldMsg.textContent = active.loaderMsg;
+    if (heroBadge) heroBadge.textContent = active.heroBadge;
+
+    var txt = document.getElementById("fb-txt");
+    var sub = document.getElementById("fb-sub");
+    var waBtn = document.getElementById("fb-wa");
+    var xBtn = document.getElementById("fb-x");
+    if (txt) txt.textContent = active.bannerText;
+    if (sub) sub.textContent = active.bannerSub;
+    if (banner) banner.classList.toggle("f-hidden", isDismissed(active.id));
+    if (waBtn) {
+      waBtn.onclick = function(e) {
+        e.preventDefault();
+        if (typeof wa === "function") wa(active.waText);
+      };
+    }
+    if (xBtn) {
+      xBtn.onclick = function() {
+        setDismissed(active.id);
+        if (banner) banner.classList.add("f-hidden");
+      };
+    }
+    buildLights();
+    buildParticles(active.id);
+  }
+
+  applyPhase();
+  setInterval(applyPhase, 30000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) applyPhase(); });
+})();
+</script>
+<!-- FESTIVE2026:END -->
 
 </body>
 </html>

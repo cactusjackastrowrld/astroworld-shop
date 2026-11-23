@@ -1,0 +1,68 @@
+name: Auto-cleanup 2026-2027 Festive Themes
+
+on:
+  schedule:
+    # Runs Jan 8 at 01:00 UTC (04:00 AM Kenya time, EAT)
+    - cron: '0 1 8 1 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guard year (>= 2027 for scheduled runs)
+        id: guard
+        run: |
+          YEAR=$(date -u +%Y)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$YEAR" -lt 2027 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout main
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Strip FESTIVE2026 blocks from docs/index.html
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "docs/index.html";
+            const orig = fs.readFileSync(file, "utf8");
+            const cleaned = orig
+              .replace(/\n?\/\* FESTIVE2026:START \*\/[\s\S]*?\/\* FESTIVE2026:END \*\//g, "")
+              .replace(/\n?[ \t]*<!-- FESTIVE2026:START -->[\s\S]*?<!-- FESTIVE2026:END -->/g, "")
+              .replace(/\n{3,}/g, "\n\n");
+            if (cleaned !== orig) {
+              fs.writeFileSync(file, cleaned, "utf8");
+              console.log("Removed FESTIVE2026 blocks from docs/index.html");
+            } else {
+              console.log("No FESTIVE2026 blocks found — already clean.");
+            }
+          '
+
+      - name: Commit and push clean site to main
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          if [ -n "$(git status --porcelain docs/index.html)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/index.html
+            git commit -m "Auto-cleanup: remove 2026-2027 festive season themes after Jan 7, 2027"
+            git push origin main
+          fi
+
+      - name: Disable this one-time cleanup workflow
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/cleanup-festive-2026.yml/disable" || true
