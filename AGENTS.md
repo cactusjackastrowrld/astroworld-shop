@@ -11,7 +11,7 @@ This file is automatically read by Antigravity on any machine (Windows or Linux 
 
 ## 2. File Structure
 - `docs/index.html` — Public website with movie catalog, service booking, movie requests, customer reviews, and live customer chat widget (with Web-Audio notification tunes). Served by GitHub Pages from `main` `/docs`.
-- `docs/admin.html` — Admin dashboard (Overview, Bookings, Requests, Reviews, Catalog, Bot & Post, Live Chat, Team, My Account). Served by GitHub Pages from `main` `/docs` (`noindex, nofollow`).
+- `docs/admin.html` — Admin dashboard (Overview, Bookings, Requests, Reviews, Catalog, Bot & Post, Live Chat, Team with Primary-Owner privilege delegation, My Account, and show/hide password eye toggles). Served by GitHub Pages from `main` `/docs` (`noindex, nofollow`).
 - `supabase/functions/shop-feed/index.ts` — Public GET endpoint for active catalog items & approved reviews.
 - `supabase/functions/shop-intake/index.ts` — Public POST endpoint for bookings, movie requests, and reviews (+ Telegram alerts).
 - `supabase/functions/shop-bot/index.ts` — Telegram webhook bot for owner management.

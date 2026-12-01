@@ -9,7 +9,7 @@ create table if not exists public.catalog (
   genres text[] default array['Action'],
   description text default '',
   image_path text,
-  trending integer default 0,
+  trending boolean default false,
   active boolean default true,
   created_at timestamp with time zone default now()
 );
@@ -59,7 +59,7 @@ create table if not exists public.drafts (
   sub text,
   genres text[],
   description text,
-  image_path text,
+  storage_path text,
   step text,
   updated_at timestamp with time zone default now()
 );

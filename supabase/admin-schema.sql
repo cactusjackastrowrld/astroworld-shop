@@ -9,6 +9,7 @@ create table if not exists public.admins (
   password_hash text not null,
   display_name text not null,
   role text default 'Staff',
+  delegated_owner boolean not null default false,
   blocked boolean not null default false,
   must_change_password boolean not null default false,
   last_seen timestamp with time zone,

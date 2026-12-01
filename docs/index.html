@@ -606,8 +606,16 @@ let tim = null, G = "All", showMoreGenres = false;
 function card(i) {
   const c = el("article", "pc"), p = el("div", "poster");
   p.style.background = "linear-gradient(155deg,#8b5cff,#05030f)";
-  if (i.img) { const m = el("img"); m.src = i.img; m.alt = i.t + " poster"; m.loading = "lazy"; p.appendChild(m); }
-  p.appendChild(el("small", "", i.s)); c.appendChild(p);
+  const fb = el("b", "", i.t);
+  p.appendChild(fb);
+  if (i.img) {
+    fb.hidden = true;
+    const m = el("img"); m.src = i.img; m.alt = i.t + " poster"; m.loading = "lazy";
+    m.addEventListener("error", () => { m.remove(); fb.hidden = false; });
+    p.appendChild(m);
+  }
+  if (i.s) p.appendChild(el("small", "", i.s));
+  c.appendChild(p);
   c.appendChild(el("b", "pt", i.t)); c.appendChild(el("div", "pg", i.g.join(", "))); c.appendChild(el("p", "pd", i.d));
   const b = el("button", "btn alt", "Request this"); b.type = "button";
   b.addEventListener("click", () => wa("Hi Astro World, I’m interested in ‘" + i.t + "’. Is it available?"));
@@ -700,17 +708,27 @@ buildGenres();
 render();
 renderReviews();
 
-const _now = new Date();
-$("#bkD").min = new Date(_now.getTime() - _now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// Kenya time (UTC+03:00) minimum booking date
+$("#bkD").min = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+
+async function fetchWithTimeout(url, opts = {}, ms = 10000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
 
 async function postIntake(payload) {
   if (!API) return null;
   try {
-    const res = await fetch(API + "/shop-intake", {
+    const res = await fetchWithTimeout(API + "/shop-intake", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
+    }, 10000);
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.json();
   } catch (err) {
@@ -721,7 +739,9 @@ async function postIntake(payload) {
 
 $("#reqF").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, d = new FormData(f);
+  const f = e.target, btn = f.querySelector('button[type="submit"]'), d = new FormData(f);
+  if (btn.disabled) return;
+  btn.disabled = true;
   const payload = {
     type: "request",
     n: d.get("n"),
@@ -731,15 +751,19 @@ $("#reqF").addEventListener("submit", async e => {
     website: d.get("website") || ""
   };
   ok(f, "Sending request...");
-  const res = await postIntake(payload);
-  if (res && res.ok) {
-    ok(f, "Thank you! Your request has been received. We will reply on WhatsApp soon.");
-    f.reset();
-  } else {
-    ok(f, "Connecting to WhatsApp...", true);
-    setTimeout(() => {
-      wa("Hi Astro World, I’d like to request a " + d.get("k") + ": " + d.get("t") + ". My name is " + d.get("n") + (d.get("p") ? " (" + d.get("p") + ")" : "") + ".");
-    }, 600);
+  try {
+    const res = await postIntake(payload);
+    if (res && res.ok) {
+      ok(f, "Thank you! Your request has been received. We will reply on WhatsApp soon.");
+      f.reset();
+    } else {
+      ok(f, "Connecting to WhatsApp...", true);
+      setTimeout(() => {
+        wa("Hi Astro World, I’d like to request a " + d.get("k") + ": " + d.get("t") + ". My name is " + d.get("n") + (d.get("p") ? " (" + d.get("p") + ")" : "") + ".");
+      }, 600);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -750,7 +774,9 @@ function bookText(f) {
 
 $("#bkF").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, d = new FormData(f);
+  const f = e.target, btn = f.querySelector('button[type="submit"]'), d = new FormData(f);
+  if (btn.disabled) return;
+  btn.disabled = true;
   const payload = {
     type: "booking",
     n: d.get("n"),
@@ -762,13 +788,18 @@ $("#bkF").addEventListener("submit", async e => {
     website: d.get("website") || ""
   };
   ok(f, "Booking appointment...");
-  const res = await postIntake(payload);
-  if (res && res.ok) {
-    ok(f, "Thank you! Your appointment is booked. We will confirm on WhatsApp shortly.");
-    f.reset();
-  } else {
-    ok(f, "Connecting to WhatsApp...", true);
-    setTimeout(() => { wa(bookText(f)); }, 600);
+  try {
+    const res = await postIntake(payload);
+    if (res && res.ok) {
+      ok(f, "Thank you! Your appointment is booked. We will confirm on WhatsApp shortly.");
+      f.reset();
+      $("#bkD").min = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+    } else {
+      ok(f, "Connecting to WhatsApp...", true);
+      setTimeout(() => { wa(bookText(f)); }, 600);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -781,7 +812,9 @@ $("#bkM").addEventListener("click", () => {
 
 $("#rvF").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, d = new FormData(f);
+  const f = e.target, btn = f.querySelector('button[type="submit"]'), d = new FormData(f);
+  if (btn.disabled) return;
+  btn.disabled = true;
   const payload = {
     type: "review",
     n: d.get("n"),
@@ -790,15 +823,19 @@ $("#rvF").addEventListener("submit", async e => {
     website: d.get("website") || ""
   };
   ok(f, "Submitting review...");
-  const res = await postIntake(payload);
-  if (res && res.ok) {
-    ok(f, "Thank you for your feedback! Your review has been submitted for approval.");
-    f.reset();
-  } else {
-    ok(f, "Connecting to WhatsApp...", true);
-    setTimeout(() => {
-      wa("Review for Astro World\nName: " + d.get("n") + "\nRating: " + d.get("r") + "/5\n" + d.get("t"));
-    }, 600);
+  try {
+    const res = await postIntake(payload);
+    if (res && res.ok) {
+      ok(f, "Thank you for your feedback! Your review has been submitted for approval.");
+      f.reset();
+    } else {
+      ok(f, "Connecting to WhatsApp...", true);
+      setTimeout(() => {
+        wa("Review for Astro World\nName: " + d.get("n") + "\nRating: " + d.get("r") + "/5\n" + d.get("t"));
+      }, 600);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -806,7 +843,7 @@ $("#rvF").addEventListener("submit", async e => {
 async function loadFeed() {
   if (!API) return;
   try {
-    const res = await fetch(API + "/shop-feed");
+    const res = await fetchWithTimeout(API + "/shop-feed", {}, 10000);
     /* FESTIVE2026:START */
     if (window.FESTIVE_CAMPAIGN && window.FESTIVE_CAMPAIGN.syncServerDate) window.FESTIVE_CAMPAIGN.syncServerDate(res.headers.get("Date"));
     /* FESTIVE2026:END */
@@ -906,7 +943,7 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
 
   <form class="cw-name-step" id="cw-step1">
     <p>👋 Hi there! Tell us your name and ask us anything — prices, services, movies…</p>
-    <input id="cw-name-inp" placeholder="Your name" maxlength="40" autocomplete="off" required>
+    <input id="cw-name-inp" aria-label="Your name" placeholder="Your name" maxlength="40" autocomplete="off" required>
     <button class="cw-primary" id="cw-start-btn" type="submit">Start chat →</button>
     <small style="font-size:13px;color:var(--mut);line-height:1.45">🔒 Privacy: Chat messages are used only to assist you and are automatically deleted after 90 days.</small>
   </form>
@@ -914,7 +951,7 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
   <div id="cw-step2" style="display:none;flex-direction:column;flex:1;min-height:0">
     <div id="cw-msgs"></div>
     <div id="cw-footer">
-      <textarea id="cw-inp" rows="1" maxlength="500" placeholder="Type a message…"></textarea>
+      <textarea id="cw-inp" aria-label="Type a message" rows="1" maxlength="500" placeholder="Type a message…"></textarea>
       <button id="cw-send" type="button" aria-label="Send">➤</button>
     </div>
     <div style="padding:0 12px 8px;font-size:13px;color:var(--mut);text-align:center">🔒 Messages are auto-deleted after 90 days.</div>

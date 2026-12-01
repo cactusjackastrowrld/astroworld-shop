@@ -3,6 +3,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const ALLOWED_ORIGIN = "https://cactusjackastrowrld.github.io";
 
+const FORBIDDEN_SUBTITLE_RE = /\b(cam|hdcam|camrip|ts|hdts|telesync|tc|telecine|hdrip|webrip|web-dl|webdl|bluray|blu-ray|brrip|bdrip|dvdrip|dvdscr|screener|xvid|x264|x265|hevc|1080p|720p|2160p|480p|hd)\b/gi;
+
+function cleanSubtitle(raw: unknown): string {
+  const s = String(raw || "")
+    .replace(FORBIDDEN_SUBTITLE_RE, "")
+    .replace(/^[\s·•|,-]+|[\s·•|,-]+$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return s;
+}
+
 function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) return true;
   return origin === ALLOWED_ORIGIN;
@@ -114,7 +125,7 @@ serve(async (req) => {
       return {
         id: item.id,
         t: item.title,
-        s: item.subtitle || "",
+        s: cleanSubtitle(item.subtitle),
         cat,
         sub,
         g: normalizeGenres(item.genres),
