@@ -113,10 +113,15 @@ serve(async (req) => {
     const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-    // 3. IP Rate Limiting (5 requests per 10 minutes)
-    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("cf-connecting-ip") || "127.0.0.1";
+    // 3. IP Rate Limiting (5 requests per 10 minutes — prefer non-spoofable cf-connecting-ip)
+    const xffParts = (req.headers.get("x-forwarded-for") || "").split(",").map(s => s.trim()).filter(Boolean);
+    const clientIp = req.headers.get("cf-connecting-ip")?.trim() ||
+      (xffParts.length ? xffParts[xffParts.length - 1] : "127.0.0.1");
     const ipHash = await hashIp(clientIp);
+
+    // Purge stale rate_limits older than 24h in background
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    supabase.from("rate_limits").delete().lt("created_at", dayAgo).then(() => {}, () => {});
 
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { count, error: countError } = await supabase
@@ -183,10 +188,12 @@ serve(async (req) => {
       const name = sanitize(body.name || body.n, 100);
       const phone = sanitize(body.phone || body.p, 30);
       const title = sanitize(body.title || body.t, 150);
-      const kind = sanitize(body.kind || body.k, 50);
+      const rawKind = sanitize(body.kind || body.k, 50);
+      const allowedKinds = ["Movie", "Series", "Music"];
+      const kind = allowedKinds.find(k => k.toLowerCase() === rawKind.toLowerCase()) || "";
 
       if (!name || !title || !kind) {
-        return new Response(JSON.stringify({ ok: false, error: "Missing required request fields" }), {
+        return new Response(JSON.stringify({ ok: false, error: "Missing or invalid required request fields" }), {
           status: 400,
           headers: { ...getCorsHeaders(origin), "Content-Type": "application/json" },
         });

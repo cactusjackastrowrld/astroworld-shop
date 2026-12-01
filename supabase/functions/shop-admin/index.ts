@@ -1,7 +1,6 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
-const siteOrigin = Deno.env.get("SITE_ORIGIN") || "https://cactusjackastrowrld.github.io";
 const botToken = Deno.env.get("SHOP_BOT_TOKEN") ?? "";
 const ownerId = Deno.env.get("SHOP_OWNER_ID") ?? "";
 const adminJwtSecret = Deno.env.get("ADMIN_JWT_SECRET") ?? "";
@@ -11,6 +10,21 @@ const LEGACY_SALT = "astro-world-salt-2026";
 const PBKDF2_ITERATIONS = 600_000;
 const MIN_PASSWORD_LEN = 12;
 const LEAKED_SEED_HASH = "db812db08007152375fbf084d0664856b2633f7d0594fa2599a31edae8dbf393";
+
+const FORBIDDEN_SUBTITLE_RE = /\b(cam|hdcam|camrip|ts|hdts|telesync|tc|telecine|hdrip|webrip|web-dl|webdl|bluray|blu-ray|brrip|bdrip|dvdrip|dvdscr|screener|xvid|x264|x265|hevc|1080p|720p|2160p|480p|hd)\b/i;
+
+function validateSubtitle(raw: unknown): { ok: boolean; value: string | null; error?: string } {
+  const clean = String(raw || "").replace(/[\x00-\x1F\x7F]/g, "").trim().slice(0, 150);
+  if (!clean) return { ok: true, value: null };
+  if (FORBIDDEN_SUBTITLE_RE.test(clean)) {
+    return {
+      ok: false,
+      value: null,
+      error: "Subtitle cannot include quality or source labels (such as CAM, HDCAM, TS, HDRip, WEBRip, or HD). Use year, runtime, or Season/Episode instead.",
+    };
+  }
+  return { ok: true, value: clean };
+}
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -43,9 +57,12 @@ async function hashIp(ip: string): Promise<string> {
   return bytesToHex(new Uint8Array(buf));
 }
 
+// Prefer non-spoofable Cloudflare header; fall back to rightmost X-Forwarded-For hop
 function getClientIp(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("cf-connecting-ip") || "127.0.0.1";
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const xff = (req.headers.get("x-forwarded-for") || "").split(",").map(s => s.trim()).filter(Boolean);
+  return xff.length ? xff[xff.length - 1] : "127.0.0.1";
 }
 
 async function isRateLimited(db: any, ipHash: string, maxAttempts: number, windowMinutes = 10): Promise<boolean> {
@@ -73,6 +90,97 @@ function getCorsHeaders(_origin: string | null) {
   };
 }
 
+function isDisallowedHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !host ||
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host === "::" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.startsWith("127.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    host.startsWith("169.254.") ||
+    host.startsWith("fe80:") ||
+    host.startsWith("fc") ||
+    host.startsWith("fd")
+  ) {
+    return true;
+  }
+  const m172 = host.match(/^172\.(\d{1,3})\./);
+  if (m172) {
+    const second = parseInt(m172[1], 10);
+    if (second >= 16 && second <= 31) return true;
+  }
+  return false;
+}
+
+function validatePublicHttpsUrl(rawUrl: unknown, maxLen = 500): { ok: boolean; url?: string; error?: string } {
+  const str = String(rawUrl || "").trim();
+  if (!str) return { ok: false, error: "URL is required" };
+  if (str.length > maxLen) return { ok: false, error: `URL too long (max ${maxLen} characters)` };
+  let parsed: URL;
+  try {
+    parsed = new URL(str);
+  } catch {
+    return { ok: false, error: "Invalid URL format" };
+  }
+  if (parsed.protocol !== "https:" || isDisallowedHost(parsed.hostname)) {
+    return { ok: false, error: "URL must be a valid public https:// address" };
+  }
+  return { ok: true, url: parsed.toString() };
+}
+
+function detectImageMimeFromBytes(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+    return { mime: "image/jpeg", ext: "jpg" };
+  }
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+    return { mime: "image/png", ext: "png" };
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return null;
+}
+
+async function uploadBase64Poster(db: any, imageBase64: string, slugSource: string): Promise<{ ok: boolean; path?: string; error?: string }> {
+  const match = imageBase64.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) {
+    return { ok: false, error: "Only JPG, PNG, or WebP poster images are allowed" };
+  }
+  let binStr: string;
+  try {
+    binStr = atob(match[2]);
+  } catch {
+    return { ok: false, error: "Invalid base64 image data" };
+  }
+  if (binStr.length > 5 * 1024 * 1024) {
+    return { ok: false, error: "Poster image exceeds 5 MB limit" };
+  }
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  const detected = detectImageMimeFromBytes(bytes);
+  if (!detected) {
+    return { ok: false, error: "File content is not a valid JPG, PNG, or WebP image" };
+  }
+  const safeSlug = String(slugSource || "poster").toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").slice(0, 40) || "poster";
+  const fileName = `${Date.now()}-${safeSlug}.${detected.ext}`;
+  const { error: upErr } = await db.storage.from("posters").upload(fileName, bytes, {
+    contentType: detected.mime,
+    upsert: true,
+  });
+  if (upErr) return { ok: false, error: "Failed to upload poster image" };
+  return { ok: true, path: fileName };
+}
+
 async function pbkdf2Hex(password: string, saltBytes: Uint8Array, iterations = PBKDF2_ITERATIONS): Promise<string> {
   const baseKey = await crypto.subtle.importKey(
     "raw",
@@ -95,44 +203,31 @@ async function hashPassword(password: string): Promise<string> {
   return `pbkdf2$${PBKDF2_ITERATIONS}$${bytesToHex(salt)}$${derived}`;
 }
 
-async function hashLegacySha256(password: string): Promise<string> {
+async function isSeedPasswordString(password: string): Promise<boolean> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(LEGACY_SALT + password));
-  return bytesToHex(new Uint8Array(buf));
+  return constantTimeEqual(bytesToHex(new Uint8Array(buf)), LEAKED_SEED_HASH);
 }
 
+// Strict PBKDF2-only verification (legacy SHA-256 fallback removed; all accounts are PBKDF2)
 async function verifyPassword(
   password: string,
   storedHash: string | null | undefined
 ): Promise<{ valid: boolean; needsRehash: boolean }> {
   const dummySalt = new Uint8Array(16);
-  const legacyCandidate = await hashLegacySha256(password);
-  const isSubmittedSeedPassword = constantTimeEqual(legacyCandidate, LEAKED_SEED_HASH);
+  const submittedSeed = await isSeedPasswordString(password);
 
-  if (!storedHash) {
+  if (!storedHash || !storedHash.startsWith("pbkdf2$") || constantTimeEqual(storedHash, LEAKED_SEED_HASH)) {
     await pbkdf2Hex(password, dummySalt, PBKDF2_ITERATIONS);
     return { valid: false, needsRehash: false };
   }
 
-  // Refuse any account whose stored hash equals the leaked seed hash
-  if (constantTimeEqual(storedHash, LEAKED_SEED_HASH)) {
-    await pbkdf2Hex(password, dummySalt, PBKDF2_ITERATIONS);
-    return { valid: false, needsRehash: false };
-  }
-
-  if (storedHash.startsWith("pbkdf2$")) {
-    const parts = storedHash.split("$");
-    const iter = parseInt(parts[1] || "", 10) || PBKDF2_ITERATIONS;
-    const saltHex = parts[2] || "";
-    const expectedHex = parts[3] || "";
-    const derivedHex = await pbkdf2Hex(password, hexToBytes(saltHex), iter);
-    const match = constantTimeEqual(derivedHex, expectedHex) && !isSubmittedSeedPassword;
-    return { valid: match, needsRehash: match && iter < PBKDF2_ITERATIONS };
-  }
-
-  // Legacy non-seed SHA-256 hash: run dummy PBKDF2 for uniform timing, upgrade on match
-  await pbkdf2Hex(password, dummySalt, PBKDF2_ITERATIONS);
-  const match = constantTimeEqual(legacyCandidate, storedHash) && !isSubmittedSeedPassword;
-  return { valid: match, needsRehash: match };
+  const parts = storedHash.split("$");
+  const iter = parseInt(parts[1] || "", 10) || PBKDF2_ITERATIONS;
+  const saltHex = parts[2] || "";
+  const expectedHex = parts[3] || "";
+  const derivedHex = await pbkdf2Hex(password, hexToBytes(saltHex), iter);
+  const match = constantTimeEqual(derivedHex, expectedHex) && !submittedSeed;
+  return { valid: match, needsRehash: match && iter < PBKDF2_ITERATIONS };
 }
 
 async function createToken(payload: { id: string; username: string; role: string; iat: number }) {
@@ -184,7 +279,6 @@ async function tgPhoto(photo: string, caption: string) {
   });
 }
 
-// Run a task after the response is sent (so users don't wait for it)
 function background(p: Promise<unknown>) {
   const safe = p.catch(() => {});
   // deno-lint-ignore no-explicit-any
@@ -192,7 +286,6 @@ function background(p: Promise<unknown>) {
   if (rt?.waitUntil) rt.waitUntil(safe);
 }
 
-// Escape text for Telegram HTML messages
 function escTg(s: string) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -229,7 +322,6 @@ function normalizeGenres(input: unknown): string[] {
   return Array.from(result);
 }
 
-// Normalize category and sub-category to canonical values
 function normalizeCategoryAndSub(rawCat: unknown, rawSub: unknown): { category: string | null; sub: string | null } {
   const c = String(rawCat || "").trim().toLowerCase();
   let category: string | null = null;
@@ -248,12 +340,17 @@ function normalizeCategoryAndSub(rawCat: unknown, rawSub: unknown): { category: 
   return { category, sub };
 }
 
-// Only accept real timestamps for "since" filters (keep full microsecond precision)
 function safeIso(v: string | null) {
   if (!v) return new Date(0).toISOString();
   const d = new Date(v);
   return isNaN(d.getTime()) ? new Date(0).toISOString() : v.trim();
 }
+
+const VALID_BOOKING_STATUSES = ["new", "confirmed", "completed", "done", "cancelled"];
+const VALID_REQUEST_STATUSES = ["new", "ready", "completed", "done"];
+const VALID_REVIEW_STATUSES = ["pending", "approved", "rejected"];
+const VALID_ADMIN_ROLES = ["Staff", "Operator", "Manager", "Owner"];
+const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
 
 serve(async (req) => {
   const origin = req.headers.get("origin");
@@ -274,20 +371,21 @@ serve(async (req) => {
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const db = createClient(supabaseUrl, supabaseKey);
 
-  // Auto-delete chat conversations and messages older than 90 days
-  const purgeOldChats = async () => {
-    const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  // Auto-delete chat history >90 days and stale rate_limits >24h
+  const purgeOldData = async () => {
+    const chatCutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const rateCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     await Promise.all([
-      db.from("messages").delete().lt("created_at", cutoff),
-      db.from("conversations").delete().lt("updated_at", cutoff),
+      db.from("messages").delete().lt("created_at", chatCutoff),
+      db.from("conversations").delete().lt("updated_at", chatCutoff),
+      db.from("rate_limits").delete().lt("created_at", rateCutoff),
     ]);
   };
 
   // ─── PUBLIC: Chat widget endpoints (no auth) ───────────────────────────────
 
-  // Customer starts a NEW chat session (every page load = fresh chat)
   if (path === "/chat/open" && req.method === "POST") {
-    background(purgeOldChats());
+    background(purgeOldData());
     const clientIp = getClientIp(req);
     const openRateKey = await hashIp("chat:open:" + clientIp);
     const ipHash = await hashIp("chat:ip:" + clientIp);
@@ -318,7 +416,6 @@ serve(async (req) => {
     return json({ ok: true, session_id: sessionId });
   }
 
-  // Customer sends a message
   if (path === "/chat/message" && req.method === "POST") {
     const body = await req.json().catch(() => ({}));
     const sessionId = String(body.session_id || "").trim();
@@ -353,7 +450,6 @@ serve(async (req) => {
       db.from("rate_limits").insert({ ip_hash: msgRateKey }),
     ]);
 
-    // Cap Telegram alerts: at most 1 per 2 mins per conversation, and 5 per 5 mins globally
     const tgConvKey = await hashIp("chat:tg:conv:" + conv.id);
     const tgGlobalKey = await hashIp("chat:tg:global");
     const [convAlerted, globalAlerted] = await Promise.all([
@@ -371,7 +467,6 @@ serve(async (req) => {
     return json({ ok: true, message: msg });
   }
 
-  // Customer polls for new messages (since a given ISO timestamp)
   if (path === "/chat/poll" && req.method === "GET") {
     const sessionId = url.searchParams.get("session_id");
     if (!sessionId) return json({ ok: false, error: "Missing session_id" }, 400);
@@ -389,7 +484,6 @@ serve(async (req) => {
     return json({ ok: true, messages: msgs || [], status: conv.status });
   }
 
-  // Customer leaves the page / ends chat (sent with navigator.sendBeacon as text/plain)
   if (path === "/chat/end" && req.method === "POST") {
     let sessionId = "";
     try { sessionId = JSON.parse(await req.text()).session_id || ""; } catch { /* ignore */ }
@@ -399,12 +493,12 @@ serve(async (req) => {
     return json({ ok: true });
   }
 
-  // ─── ALL OTHER ROUTES REQUIRE ADMIN LOGIN ─────────────────────────────────
+  // ─── PUBLIC LOGIN ──────────────────────────────────────────────────────────
 
-  // Public login
   if (path === "/login" && req.method === "POST") {
+    background(purgeOldData());
     const body = await req.json().catch(() => ({}));
-    const username = (body.username || "").trim().toLowerCase();
+    const username = String(body.username || "").trim().toLowerCase().slice(0, 60);
     const password = String(body.password || "");
     if (!username || !password) return json({ ok: false, error: "Username and password required" }, 400);
 
@@ -419,7 +513,7 @@ serve(async (req) => {
     }
 
     const { data: admin } = await db.from("admins")
-      .select("id, username, password_hash, display_name, role, blocked, must_change_password")
+      .select("id, username, password_hash, display_name, role, delegated_owner, blocked, must_change_password")
       .eq("username", username).maybeSingle();
 
     const { valid, needsRehash } = await verifyPassword(password, admin?.password_hash);
@@ -428,7 +522,10 @@ serve(async (req) => {
       await db.from("rate_limits").insert([{ ip_hash: ipHash }, { ip_hash: userHash }]);
       return json({ ok: false, error: "Invalid username or password" }, 401);
     }
-    if (admin.blocked) return json({ ok: false, error: "This account has been suspended. Contact the shop owner." }, 403);
+    if (admin.blocked) {
+      await db.from("rate_limits").insert([{ ip_hash: ipHash }, { ip_hash: userHash }]);
+      return json({ ok: false, error: "This account has been suspended. Contact the shop owner." }, 403);
+    }
 
     const updates: Record<string, unknown> = { last_seen: new Date().toISOString() };
     if (needsRehash) {
@@ -447,16 +544,17 @@ serve(async (req) => {
         username: admin.username,
         display_name: admin.display_name,
         role: admin.role,
+        delegated_owner: Boolean(admin.delegated_owner),
         must_change_password: Boolean(admin.must_change_password),
       },
     });
   }
 
-  // Auth check
+  // ─── AUTHENTICATED ADMIN ROUTES ────────────────────────────────────────────
+
   const authHeader = req.headers.get("authorization") || req.headers.get("x-admin-token") || "";
   const rawToken = authHeader.replace(/^Bearer\s+/i, "").trim();
 
-  // Internal/Owner endpoint to sync Telegram webhook with rotated SHOP_WEBHOOK_SECRET
   if (path === "/bot/sync-webhook" && req.method === "POST") {
     const isAdminSecret = Boolean(adminJwtSecret && rawToken && constantTimeEqual(rawToken, adminJwtSecret));
     const ownerSession = !isAdminSecret ? await verifyToken(rawToken) : null;
@@ -484,13 +582,14 @@ serve(async (req) => {
   const session = await verifyToken(rawToken);
   if (!session) return json({ ok: false, error: "Unauthorized" }, 401);
 
-  // Check if account is blocked or token was issued before invalidation
   const { data: selfAdmin } = await db.from("admins")
-    .select("id, display_name, role, blocked, session_invalidated_at, last_seen, must_change_password")
+    .select("id, username, display_name, role, delegated_owner, blocked, session_invalidated_at, last_seen, must_change_password")
     .eq("id", session.id).maybeSingle();
 
   if (!selfAdmin || selfAdmin.blocked) return json({ ok: false, error: "Account suspended" }, 403);
-  const isOwner = selfAdmin.role === "Owner";
+  const isPrimaryOwner = selfAdmin.role === "Owner";
+  const hasFullAccess = isPrimaryOwner || Boolean(selfAdmin.delegated_owner);
+
   if (selfAdmin.session_invalidated_at) {
     const invalidatedAt = Math.floor(new Date(selfAdmin.session_invalidated_at).getTime() / 1000);
     if (session.iat && session.iat < invalidatedAt) {
@@ -505,7 +604,6 @@ serve(async (req) => {
     }, 403);
   }
 
-  // Update last_seen heartbeat (at most once a minute, in the background)
   const lastSeenMs = selfAdmin.last_seen ? new Date(selfAdmin.last_seen).getTime() : 0;
   if (Date.now() - lastSeenMs > 60_000) {
     background(Promise.resolve(db.from("admins").update({ last_seen: new Date().toISOString() }).eq("id", session.id)));
@@ -513,7 +611,7 @@ serve(async (req) => {
 
   try {
 
-    // ── STATS ────────────────────────────────────────────────────────────────
+    // ── STATS (+ live self profile/privilege sync) ───────────────────────────
     if (path === "/stats" && req.method === "GET") {
       const [
         { count: catCount }, { count: bkTotal }, { count: bkPending },
@@ -529,11 +627,22 @@ serve(async (req) => {
         db.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending"),
         db.from("conversations").select("id", { count: "exact", head: true }).eq("status", "open"),
       ]);
-      return json({ ok: true, stats: {
-        catalog: catCount ?? 0, bookingsTotal: bkTotal ?? 0, bookingsPending: bkPending ?? 0,
-        requestsTotal: reqTotal ?? 0, requestsNew: reqNew ?? 0,
-        reviewsTotal: rvTotal ?? 0, reviewsPending: rvPending ?? 0, chatOpen: chatOpen ?? 0,
-      }});
+      return json({
+        ok: true,
+        me: {
+          id: selfAdmin.id,
+          username: selfAdmin.username,
+          display_name: selfAdmin.display_name,
+          role: selfAdmin.role,
+          delegated_owner: Boolean(selfAdmin.delegated_owner),
+          must_change_password: Boolean(selfAdmin.must_change_password),
+        },
+        stats: {
+          catalog: catCount ?? 0, bookingsTotal: bkTotal ?? 0, bookingsPending: bkPending ?? 0,
+          requestsTotal: reqTotal ?? 0, requestsNew: reqNew ?? 0,
+          reviewsTotal: rvTotal ?? 0, reviewsPending: rvPending ?? 0, chatOpen: chatOpen ?? 0,
+        },
+      });
     }
 
     // ── BOOKINGS ─────────────────────────────────────────────────────────────
@@ -545,13 +654,18 @@ serve(async (req) => {
       }
       if (req.method === "PATCH") {
         const { id, status } = await req.json();
-        const { error } = await db.from("bookings").update({ status }).eq("id", id);
+        const nextStatus = String(status || "").trim().toLowerCase();
+        if (!id || !VALID_BOOKING_STATUSES.includes(nextStatus)) {
+          return json({ ok: false, error: "Invalid booking id or status" }, 400);
+        }
+        const { error } = await db.from("bookings").update({ status: nextStatus }).eq("id", id);
         if (error) throw error;
         return json({ ok: true });
       }
       if (req.method === "DELETE") {
-        if (!isOwner) return json({ ok: false, error: "Only the shop Owner can delete records" }, 403);
+        if (!hasFullAccess) return json({ ok: false, error: "Only the shop Owner (or delegated admin) can delete records" }, 403);
         const { id } = await req.json();
+        if (!id) return json({ ok: false, error: "Missing booking id" }, 400);
         const { error } = await db.from("bookings").delete().eq("id", id);
         if (error) throw error;
         return json({ ok: true });
@@ -567,13 +681,18 @@ serve(async (req) => {
       }
       if (req.method === "PATCH") {
         const { id, status } = await req.json();
-        const { error } = await db.from("requests").update({ status }).eq("id", id);
+        const nextStatus = String(status || "").trim().toLowerCase();
+        if (!id || !VALID_REQUEST_STATUSES.includes(nextStatus)) {
+          return json({ ok: false, error: "Invalid request id or status" }, 400);
+        }
+        const { error } = await db.from("requests").update({ status: nextStatus }).eq("id", id);
         if (error) throw error;
         return json({ ok: true });
       }
       if (req.method === "DELETE") {
-        if (!isOwner) return json({ ok: false, error: "Only the shop Owner can delete records" }, 403);
+        if (!hasFullAccess) return json({ ok: false, error: "Only the shop Owner (or delegated admin) can delete records" }, 403);
         const { id } = await req.json();
+        if (!id) return json({ ok: false, error: "Missing request id" }, 400);
         const { error } = await db.from("requests").delete().eq("id", id);
         if (error) throw error;
         return json({ ok: true });
@@ -591,14 +710,18 @@ serve(async (req) => {
       if (req.method === "PATCH") {
         const body = await req.json();
         const { id, approved, status } = body;
-        const nextStatus = status || (approved ? "approved" : "pending");
+        const nextStatus = String(status || (approved ? "approved" : "pending")).trim().toLowerCase();
+        if (!id || !VALID_REVIEW_STATUSES.includes(nextStatus)) {
+          return json({ ok: false, error: "Invalid review id or status" }, 400);
+        }
         const { error } = await db.from("reviews").update({ status: nextStatus }).eq("id", id);
         if (error) throw error;
         return json({ ok: true });
       }
       if (req.method === "DELETE") {
-        if (!isOwner) return json({ ok: false, error: "Only the shop Owner can delete records" }, 403);
+        if (!hasFullAccess) return json({ ok: false, error: "Only the shop Owner (or delegated admin) can delete records" }, 403);
         const { id } = await req.json();
+        if (!id) return json({ ok: false, error: "Missing review id" }, 400);
         const { error } = await db.from("reviews").delete().eq("id", id);
         if (error) throw error;
         return json({ ok: true });
@@ -620,36 +743,59 @@ serve(async (req) => {
       }
       if (req.method === "POST") {
         const body = await req.json();
-        const { title, subtitle, category: rawCat, sub: rawSub, genres, description, image_url, trending, announce_telegram } = body;
+        const { title, subtitle, category: rawCat, sub: rawSub, genres, description, image_url, image_base64, trending, announce_telegram } = body;
+        const cleanTitle = String(title || "").trim().slice(0, 200);
         const { category, sub } = normalizeCategoryAndSub(rawCat, rawSub);
-        if (!title || !String(title).trim() || !category) {
+        if (!cleanTitle || !category) {
           return json({ ok: false, error: "Title and valid Category (series, movies, animation, anime) required" }, 400);
         }
         if (category === "animation" && !sub) {
           return json({ ok: false, error: "Please select an Animation sub-category (kids, adult, or series)" }, 400);
         }
+        const subCheck = validateSubtitle(subtitle);
+        if (!subCheck.ok) return json({ ok: false, error: subCheck.error }, 400);
+
         const genresList = normalizeGenres(genres);
         if (!genresList.length) {
           return json({ ok: false, error: "Please select at least one valid genre" }, 400);
         }
+
+        let finalImagePath: string | null = null;
+        if (image_base64 && typeof image_base64 === "string" && image_base64.startsWith("data:image/")) {
+          const up = await uploadBase64Poster(db, image_base64, cleanTitle);
+          if (!up.ok) return json({ ok: false, error: up.error }, 400);
+          finalImagePath = up.path ?? null;
+        } else if (image_url && String(image_url).trim() !== "") {
+          const urlCheck = validatePublicHttpsUrl(image_url, 500);
+          if (!urlCheck.ok) return json({ ok: false, error: `Poster ${urlCheck.error}` }, 400);
+          finalImagePath = urlCheck.url ?? null;
+        } else {
+          return json({ ok: false, error: "Poster image URL or uploaded image file is required" }, 400);
+        }
+
+        const cleanDesc = String(description || "").trim().slice(0, 2000);
         const { data, error } = await db.from("catalog").insert({
-          title: String(title).trim(),
-          subtitle: (subtitle || "").trim() || null,
+          title: cleanTitle,
+          subtitle: subCheck.value,
           category,
           sub,
           genres: genresList,
-          description: (description || "").trim(),
-          image_path: (image_url || "").trim() || null,
+          description: cleanDesc,
+          image_path: finalImagePath,
           trending: Boolean(trending),
           active: true,
         }).select().single();
         if (error) throw error;
-        if (announce_telegram && botToken && ownerId) {
+
+        if (announce_telegram && hasFullAccess && botToken && ownerId) {
+          const publicPoster = data.image_path
+            ? (data.image_path.startsWith("https://") ? data.image_path : `${supabaseUrl}/storage/v1/object/public/posters/${data.image_path}`)
+            : "";
           const cap = `🔥 <b>New Title Added!</b>\n🎬 <b>${escTg(data.title)}</b>\n` +
             (data.subtitle ? `📌 <i>${escTg(data.subtitle)}</i>\n` : "") +
             `📂 ${escTg(data.category.toUpperCase())}` + (data.sub ? ` (${escTg(data.sub)})` : "") + `\n` +
             `🏷️ ${escTg(data.genres.join(", "))}\n\n📝 ${escTg(data.description || "Available now at Astro World Cyber!")}`;
-          if (data.image_path?.startsWith("http")) await tgPhoto(data.image_path, cap);
+          if (publicPoster.startsWith("https://")) await tgPhoto(publicPoster, cap);
           else await tgMessage(cap);
         }
         return json({ ok: true, data });
@@ -666,7 +812,9 @@ serve(async (req) => {
           updates.title = cleanTitle;
         }
         if (subtitle !== undefined) {
-          updates.subtitle = String(subtitle || "").trim().slice(0, 150) || null;
+          const subCheck = validateSubtitle(subtitle);
+          if (!subCheck.ok) return json({ ok: false, error: subCheck.error }, 400);
+          updates.subtitle = subCheck.value;
         }
         if (rawCat !== undefined) {
           const { category, sub } = normalizeCategoryAndSub(rawCat, rawSub);
@@ -690,26 +838,13 @@ serve(async (req) => {
           updates.description = String(description || "").trim().slice(0, 2000);
         }
         if (image_base64 && typeof image_base64 === "string" && image_base64.startsWith("data:image/")) {
-          const match = image_base64.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-          if (!match) return json({ ok: false, error: "Invalid image data" }, 400);
-          const mime = match[1];
-          const binStr = atob(match[2]);
-          if (binStr.length > 5 * 1024 * 1024) {
-            return json({ ok: false, error: "Poster image exceeds 5 MB limit" }, 400);
-          }
-          const bytes = new Uint8Array(binStr.length);
-          for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-          const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
-          const fileName = `${Date.now()}-edit-${String(updates.title || "poster").toLowerCase().replace(/[^a-z0-9]/g, "-").slice(0, 40)}.${ext}`;
-          const { error: upErr } = await db.storage.from("posters").upload(fileName, bytes, { contentType: mime, upsert: true });
-          if (upErr) return json({ ok: false, error: "Failed to upload poster image" }, 500);
-          updates.image_path = fileName;
+          const up = await uploadBase64Poster(db, image_base64, `edit-${String(updates.title || "poster")}`);
+          if (!up.ok) return json({ ok: false, error: up.error }, 400);
+          updates.image_path = up.path;
         } else if (image_url !== undefined && String(image_url || "").trim() !== "") {
-          const cleanUrl = String(image_url).trim();
-          if (!cleanUrl.startsWith("https://")) {
-            return json({ ok: false, error: "Poster URL must start with https://" }, 400);
-          }
-          updates.image_path = cleanUrl;
+          const urlCheck = validatePublicHttpsUrl(image_url, 500);
+          if (!urlCheck.ok) return json({ ok: false, error: `Poster ${urlCheck.error}` }, 400);
+          updates.image_path = urlCheck.url;
         }
         if (trending !== undefined) updates.trending = Boolean(trending);
         if (active !== undefined) updates.active = Boolean(active);
@@ -719,17 +854,18 @@ serve(async (req) => {
         return json({ ok: true, data });
       }
       if (req.method === "DELETE") {
-        if (!isOwner) return json({ ok: false, error: "Only the shop Owner can delete records" }, 403);
+        if (!hasFullAccess) return json({ ok: false, error: "Only the shop Owner (or delegated admin) can delete records" }, 403);
         const { id } = await req.json();
+        if (!id) return json({ ok: false, error: "Missing catalog item id" }, 400);
         const { error } = await db.from("catalog").delete().eq("id", id);
         if (error) throw error;
         return json({ ok: true });
       }
     }
 
-    // ── BOT SEND (OWNER ONLY) ────────────────────────────────────────────────
+    // ── BOT SEND (OWNER OR DELEGATED ADMIN ONLY) ─────────────────────────────
     if (path === "/bot/send" && req.method === "POST") {
-      if (!isOwner) return json({ ok: false, error: "Only the shop Owner can send Telegram bot messages" }, 403);
+      if (!hasFullAccess) return json({ ok: false, error: "Only the shop Owner (or delegated admin) can send Telegram bot messages" }, 403);
       const body = await req.json().catch(() => ({}));
       if (body.chat_id !== undefined) {
         return json({ ok: false, error: "Custom chat_id is not allowed" }, 400);
@@ -740,27 +876,12 @@ serve(async (req) => {
       if (message.length > 1000) return json({ ok: false, error: "Message too long (max 1000 characters)" }, 400);
 
       if (photoUrl) {
-        if (photoUrl.length > 500) return json({ ok: false, error: "Photo URL too long" }, 400);
-        let parsed: URL;
-        try {
-          parsed = new URL(photoUrl);
-        } catch {
-          return json({ ok: false, error: "Invalid photo URL" }, 400);
-        }
-        const host = parsed.hostname.toLowerCase();
-        if (
-          parsed.protocol !== "https:" ||
-          host === "localhost" ||
-          host.startsWith("127.") ||
-          host.startsWith("10.") ||
-          host.startsWith("192.168.") ||
-          host.startsWith("169.254.") ||
-          host.endsWith(".local")
-        ) {
-          return json({ ok: false, error: "Photo URL must be a valid public https:// URL" }, 400);
+        const urlCheck = validatePublicHttpsUrl(photoUrl, 500);
+        if (!urlCheck.ok || !urlCheck.url) {
+          return json({ ok: false, error: `Photo ${urlCheck.error || "URL invalid"}` }, 400);
         }
         try {
-          const headRes = await fetch(parsed.toString(), { method: "HEAD" });
+          const headRes = await fetch(urlCheck.url, { method: "HEAD" });
           if (!headRes.ok) return json({ ok: false, error: "Photo URL is not reachable" }, 400);
           const cType = (headRes.headers.get("content-type") || "").toLowerCase();
           const cLen = parseInt(headRes.headers.get("content-length") || "0", 10);
@@ -773,7 +894,7 @@ serve(async (req) => {
         } catch {
           return json({ ok: false, error: "Could not verify photo URL" }, 400);
         }
-        await tgPhoto(parsed.toString(), escTg(message));
+        await tgPhoto(urlCheck.url, escTg(message));
       } else {
         await tgMessage(escTg(message));
       }
@@ -782,12 +903,11 @@ serve(async (req) => {
 
     // ── LIVE CHAT (ADMIN SIDE) ────────────────────────────────────────────────
     if (path === "/chat/conversations" && req.method === "GET") {
-      background(purgeOldChats());
+      background(purgeOldData());
       const { data: convs } = await db.from("conversations")
         .select("id, customer_name, status, created_at, updated_at")
         .order("updated_at", { ascending: false }).limit(100);
       const list = convs || [];
-      // Attach last message preview + whether the customer is waiting for a reply
       const last: Record<string, any> = {};
       const counts: Record<string, number> = {};
       if (list.length) {
@@ -844,13 +964,13 @@ serve(async (req) => {
 
     if (path === "/chat/close" && req.method === "POST") {
       const { conversation_id } = await req.json();
+      if (!conversation_id) return json({ ok: false, error: "Missing conversation_id" }, 400);
       await db.from("conversations").update({ status: "closed" }).eq("id", conversation_id);
       return json({ ok: true });
     }
 
-    // Delete one conversation, or all closed ones (Owner only)
     if (path === "/chat/delete" && req.method === "POST") {
-      if (!isOwner) return json({ ok: false, error: "Only the shop Owner can delete chats" }, 403);
+      if (!hasFullAccess) return json({ ok: false, error: "Only the shop Owner (or delegated admin) can delete chats" }, 403);
       const { conversation_id, all_closed } = await req.json();
       if (all_closed) {
         const { data } = await db.from("conversations").delete().eq("status", "closed").select("id");
@@ -861,12 +981,12 @@ serve(async (req) => {
       return json({ ok: true, deleted: 1 });
     }
 
-    // ── ADMINS (Owner sees all; Staff sees only own account) ────────────────
+    // ── ADMINS (Owner or Delegated sees all; regular Staff sees own account) ─
     if (path === "/admins" && req.method === "GET") {
       let query = db.from("admins")
-        .select("id, username, display_name, role, blocked, must_change_password, last_seen, created_at")
+        .select("id, username, display_name, role, delegated_owner, blocked, must_change_password, last_seen, created_at")
         .order("created_at", { ascending: true });
-      if (!isOwner) {
+      if (!hasFullAccess) {
         query = query.eq("id", session.id);
       }
       const { data } = await query;
@@ -877,16 +997,16 @@ serve(async (req) => {
       const { current_password, new_password } = await req.json();
       const curPwd = String(current_password || "");
       const nextPwd = String(new_password || "");
-      if (!curPwd || !nextPwd || nextPwd.length < MIN_PASSWORD_LEN) {
-        return json({ ok: false, error: `New password must be at least ${MIN_PASSWORD_LEN} characters` }, 400);
+      if (!curPwd || !nextPwd || nextPwd.length < MIN_PASSWORD_LEN || nextPwd.length > 200) {
+        return json({ ok: false, error: `New password must be between ${MIN_PASSWORD_LEN} and 200 characters` }, 400);
       }
-      if (constantTimeEqual(await hashLegacySha256(nextPwd), LEAKED_SEED_HASH)) {
+      if (await isSeedPasswordString(nextPwd)) {
         return json({ ok: false, error: "Cannot use the old default password. Choose a unique password." }, 400);
       }
       if (constantTimeEqual(curPwd, nextPwd)) {
         return json({ ok: false, error: "New password must be different from your current password." }, 400);
       }
-      const { data: admin } = await db.from("admins").select("password_hash, username, display_name, role").eq("id", session.id).single();
+      const { data: admin } = await db.from("admins").select("password_hash, username, display_name, role, delegated_owner").eq("id", session.id).single();
       const { valid } = await verifyPassword(curPwd, admin?.password_hash);
       if (!admin || !valid) return json({ ok: false, error: "Current password incorrect" }, 400);
       const nowIso = new Date().toISOString();
@@ -906,6 +1026,7 @@ serve(async (req) => {
           username: admin.username,
           display_name: admin.display_name,
           role: admin.role,
+          delegated_owner: Boolean(admin.delegated_owner),
           must_change_password: false,
         },
       });
@@ -913,54 +1034,98 @@ serve(async (req) => {
 
     if (path === "/update-profile" && req.method === "POST") {
       const { display_name, username } = await req.json();
-      const newU = (username || "").trim().toLowerCase();
-      if (!newU || newU.length < 3) return json({ ok: false, error: "Username must be at least 3 characters" }, 400);
+      const newU = String(username || "").trim().toLowerCase();
+      if (!USERNAME_RE.test(newU)) {
+        return json({ ok: false, error: "Username must be 3–40 lowercase letters, numbers, dots, underscores, or hyphens" }, 400);
+      }
       const { data: existing } = await db.from("admins").select("id").eq("username", newU).neq("id", session.id).maybeSingle();
       if (existing) return json({ ok: false, error: "Username already taken" }, 400);
-      const updates: any = { username: newU };
-      if (display_name) updates.display_name = display_name.trim();
+      const updates: Record<string, unknown> = { username: newU };
+      if (display_name) updates.display_name = String(display_name).trim().slice(0, 80);
       const { data: updated, error } = await db.from("admins").update(updates).eq("id", session.id)
-        .select("id, username, display_name, role, must_change_password").single();
+        .select("id, username, display_name, role, delegated_owner, must_change_password").single();
       if (error) throw error;
       const newToken = await createToken({ id: updated.id, username: updated.username, role: updated.role, iat: Math.floor(Date.now() / 1000) });
       return json({ ok: true, admin: updated, token: newToken });
     }
 
-    // ── OWNER-ONLY: ADMIN MANAGEMENT ─────────────────────────────────────────
-    if (!isOwner) {
-      if (["/admin/add", "/admin/delete", "/admin/block", "/admin/unblock", "/admin/force-logout", "/admin/reset-password"].includes(path))
-        return json({ ok: false, error: "Only the shop Owner can manage admin accounts" }, 403);
+    // ── PRIMARY-OWNER ONLY: GRANT / REVERT DELEGATED FULL PRIVILEGES ─────────
+    if (path === "/admin/delegate" && req.method === "POST") {
+      if (!isPrimaryOwner) {
+        return json({ ok: false, error: "Only the primary shop Owner can grant or revert full privileges" }, 403);
+      }
+      const { id, delegated } = await req.json();
+      if (!id || id === session.id) {
+        return json({ ok: false, error: "Invalid target account" }, 400);
+      }
+      const { data: target } = await db.from("admins").select("id, role, display_name").eq("id", id).maybeSingle();
+      if (!target) return json({ ok: false, error: "Admin account not found" }, 404);
+      if (target.role === "Owner") {
+        return json({ ok: false, error: "Primary Owner accounts already hold permanent full privileges" }, 400);
+      }
+      const nextDelegated = Boolean(delegated);
+      const { error } = await db.from("admins").update({ delegated_owner: nextDelegated }).eq("id", id);
+      if (error) throw error;
+      return json({ ok: true, delegated_owner: nextDelegated });
     }
+
+    // ── ADMIN MANAGEMENT (Primary Owner or Delegated; Primary Owners protected) ──
+    if (!hasFullAccess) {
+      if (["/admin/add", "/admin/delete", "/admin/block", "/admin/unblock", "/admin/force-logout", "/admin/reset-password"].includes(path)) {
+        return json({ ok: false, error: "Only the shop Owner (or delegated admin) can manage admin accounts" }, 403);
+      }
+    }
+
+    // Helper: Delegated admins can never modify a Primary Owner or another Delegated admin
+    const ensureCanManageTarget = async (targetId: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!targetId) return { ok: false, error: "Missing target admin id" };
+      const { data: target } = await db.from("admins").select("id, role, delegated_owner").eq("id", targetId).maybeSingle();
+      if (!target) return { ok: false, error: "Admin account not found" };
+      if (!isPrimaryOwner && (target.role === "Owner" || target.delegated_owner)) {
+        return { ok: false, error: "Delegated admins cannot modify Owner or delegated accounts" };
+      }
+      return { ok: true };
+    };
 
     if (path === "/admin/add" && req.method === "POST") {
       const { username, display_name, role, password } = await req.json();
-      const u = (username || "").trim().toLowerCase();
+      const u = String(username || "").trim().toLowerCase();
       const pwd = String(password || "");
-      if (!u || u.length < 3 || !pwd || pwd.length < MIN_PASSWORD_LEN) {
-        return json({ ok: false, error: `Username (3+ chars) and password (${MIN_PASSWORD_LEN}+ chars) required` }, 400);
+      const cleanRole = VALID_ADMIN_ROLES.includes(role) ? role : "Staff";
+      if (cleanRole === "Owner" && !isPrimaryOwner) {
+        return json({ ok: false, error: "Only the primary shop Owner can create another Owner account" }, 403);
       }
-      if (constantTimeEqual(await hashLegacySha256(pwd), LEAKED_SEED_HASH)) {
+      if (!USERNAME_RE.test(u) || !pwd || pwd.length < MIN_PASSWORD_LEN || pwd.length > 200) {
+        return json({ ok: false, error: `Valid username (3–40 chars) and password (${MIN_PASSWORD_LEN}+ chars) required` }, 400);
+      }
+      if (await isSeedPasswordString(pwd)) {
         return json({ ok: false, error: "Cannot use the old default password." }, 400);
       }
       const hash = await hashPassword(pwd);
       const { data, error } = await db.from("admins").insert({
         username: u,
-        display_name: (display_name || u).trim(),
-        role: role || "Staff",
+        display_name: String(display_name || u).trim().slice(0, 80),
+        role: cleanRole,
+        delegated_owner: false,
         password_hash: hash,
         must_change_password: true,
-      }).select("id, username, display_name, role, must_change_password").single();
-      if (error) return json({ ok: false, error: error.message.includes("unique") ? "Username already exists" : error.message }, 400);
+      }).select("id, username, display_name, role, delegated_owner, must_change_password").single();
+      if (error) {
+        const dup = String(error.message || "").toLowerCase().includes("unique");
+        return json({ ok: false, error: dup ? "Username already exists" : "Could not create admin account" }, 400);
+      }
       return json({ ok: true, data });
     }
 
     if (path === "/admin/reset-password" && req.method === "POST") {
       const { id, new_password } = await req.json();
       const nextPwd = String(new_password || "");
-      if (!id || !nextPwd || nextPwd.length < MIN_PASSWORD_LEN) {
+      if (!id || !nextPwd || nextPwd.length < MIN_PASSWORD_LEN || nextPwd.length > 200) {
         return json({ ok: false, error: `Password must be at least ${MIN_PASSWORD_LEN} characters` }, 400);
       }
-      if (constantTimeEqual(await hashLegacySha256(nextPwd), LEAKED_SEED_HASH)) {
+      const check = await ensureCanManageTarget(id);
+      if (!check.ok) return json({ ok: false, error: check.error }, 403);
+      if (await isSeedPasswordString(nextPwd)) {
         return json({ ok: false, error: "Cannot use the old default password." }, 400);
       }
       const nowIso = new Date().toISOString();
@@ -976,6 +1141,8 @@ serve(async (req) => {
     if (path === "/admin/delete" && req.method === "POST") {
       const { id } = await req.json();
       if (id === session.id) return json({ ok: false, error: "You cannot delete your own account" }, 400);
+      const check = await ensureCanManageTarget(id);
+      if (!check.ok) return json({ ok: false, error: check.error }, 403);
       const { error } = await db.from("admins").delete().eq("id", id);
       if (error) throw error;
       return json({ ok: true });
@@ -984,12 +1151,16 @@ serve(async (req) => {
     if (path === "/admin/block" && req.method === "POST") {
       const { id } = await req.json();
       if (id === session.id) return json({ ok: false, error: "You cannot block yourself" }, 400);
+      const check = await ensureCanManageTarget(id);
+      if (!check.ok) return json({ ok: false, error: check.error }, 403);
       await db.from("admins").update({ blocked: true, session_invalidated_at: new Date().toISOString() }).eq("id", id);
       return json({ ok: true });
     }
 
     if (path === "/admin/unblock" && req.method === "POST") {
       const { id } = await req.json();
+      const check = await ensureCanManageTarget(id);
+      if (!check.ok) return json({ ok: false, error: check.error }, 403);
       await db.from("admins").update({ blocked: false }).eq("id", id);
       return json({ ok: true });
     }
@@ -998,16 +1169,23 @@ serve(async (req) => {
       const { id, all } = await req.json();
       const nowIso = new Date().toISOString();
       if (all) {
-        await db.from("admins").update({ session_invalidated_at: nowIso }).neq("id", session.id);
+        let q = db.from("admins").update({ session_invalidated_at: nowIso }).neq("id", session.id);
+        if (!isPrimaryOwner) {
+          q = q.neq("role", "Owner").eq("delegated_owner", false);
+        }
+        await q;
         return json({ ok: true });
       }
       if (id === session.id) return json({ ok: false, error: "Cannot force-logout yourself" }, 400);
+      const check = await ensureCanManageTarget(id);
+      if (!check.ok) return json({ ok: false, error: check.error }, 403);
       await db.from("admins").update({ session_invalidated_at: nowIso }).eq("id", id);
       return json({ ok: true });
     }
 
-    return json({ error: "Endpoint not found" }, 404);
+    return json({ ok: false, error: "Endpoint not found" }, 404);
   } catch (err: any) {
-    return json({ ok: false, error: err.message }, 500);
+    console.error("shop-admin internal error:", err);
+    return json({ ok: false, error: "Request could not be processed" }, 500);
   }
 });

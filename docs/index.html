@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#05030f;--panel:#0f0826;--line:#3b2a7a;--text:#f4f0ff;--mut:#b3a5ee;--pink:#ff3d9a;--yel:#ffd23f;--cyan:#2ee6ff;--grn:#39ff88;--pur:#8b5cff;
+:root{--bg:#05030f;--panel:#0f0826;--line:#3b2a7a;--text:#f4f0ff;--mut:#cfc4ff;--pink:#ff3d9a;--yel:#ffd23f;--cyan:#2ee6ff;--grn:#39ff88;--pur:#8b5cff;
 color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
 *,*::before,*::after{box-sizing:inherit}
@@ -49,6 +49,9 @@ section{padding:46px 0}
 h2{font:400 clamp(24px,5vw,36px)/1.1 Bungee,Impact,sans-serif;margin:0 0 8px;color:var(--yel)}
 .sub{color:var(--mut);margin:0 0 24px;max-width:40em}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+#svc{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){#svc{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){#svc{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
 .card h3{margin:0 0 8px;font-size:19px}
 .card ul{margin:0;padding-left:18px;color:var(--mut)}
@@ -57,7 +60,7 @@ h2{font:400 clamp(24px,5vw,36px)/1.1 Bungee,Impact,sans-serif;margin:0 0 8px;col
 .poster{aspect-ratio:2/3;border-radius:14px;border:1px solid var(--line);position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:12px}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .poster b{position:relative;font:400 16px/1.1 Bungee,sans-serif;text-shadow:0 2px 8px #000}
-.poster small{position:absolute;top:10px;left:10px;background:#000a;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.poster small{position:absolute;top:10px;left:10px;background:#000c;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.chip{background:#1a0f3d;border:1px solid var(--line);color:var(--text);border-radius:99px;padding:7px 14px;font:600 14px Outfit,sans-serif;cursor:pointer}.chip.on{background:var(--pink);border-color:var(--pink)}
 .crow{margin-top:22px}.crow h3{margin:0 0 8px;font-size:20px;color:var(--cyan)}
 .pc{flex:0 0 clamp(160px,44vw,210px);scroll-snap-align:start;display:flex;flex-direction:column;gap:5px}.pt{font-size:16px;line-height:1.2}.pg{color:var(--yel);font-size:13px;font-weight:600}
@@ -68,42 +71,77 @@ label{display:grid;gap:5px;font-weight:600;font-size:15px}
 input,select,textarea{width:100%;background:#0a0618;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:400 16px Outfit,sans-serif}
 textarea{min-height:84px;resize:vertical}
 .two{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.req-two{align-items:start}
+.how-card ul{display:grid;gap:8px;margin-top:10px}
 @media(max-width:860px){.two{grid-template-columns:1fr}}
 .msg{min-height:22px;color:var(--grn);font-weight:600}.msg.bad{color:var(--pink)}
 .empty{color:var(--mut);border:1px dashed var(--line);border-radius:18px;padding:22px;text-align:center}
 .rv .st{color:var(--yel);letter-spacing:2px}
+.portal-note{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:#120b2e;border:1px solid var(--line);color:var(--text);font-size:14px;line-height:1.5}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;border-radius:99px;padding:13px 20px;box-shadow:0 0 28px #25d36688}
-footer{border-top:1px solid var(--line);padding:30px 0 90px;color:var(--mut);text-align:center}
+.fab svg{flex-shrink:0}
+footer{border-top:1px solid var(--line);padding:30px 0 calc(96px + env(safe-area-inset-bottom,0px));color:var(--mut);text-align:center}
 footer .logo{font-size:22px;margin-bottom:6px}
+@media(max-width:600px){
+  .fab .fab-label{display:none}
+  .fab{padding:12px 15px;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px));min-width:46px;min-height:46px;justify-content:center}
+  #contact{padding-bottom:58px}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;scroll-behavior:auto!important}}
 /* FESTIVE2026:START */
 /* 2026-2027 Automatic Festive Season Themes (Dec 1-24, Dec 25-31 Christmas, Jan 1-7 New Year 2027) */
-#festive-bg,#festive-lights,#festive-banner,#festive-ld-msg,#festive-hero-badge{display:none}
+#festive-bg,#festive-lights,#festive-ld-lights,#festive-banner,#festive-ld-msg,#festive-hero-badge,#festive-strip,#festive-hours,.f-hat,.f-sr{display:none}
+body.festive-on .f-sr{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 body.festive-on #festive-bg{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-body.festive-on #festive-lights{display:flex;justify-content:space-around;align-items:flex-start;position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:20px;z-index:55;pointer-events:none;overflow:hidden}
-#festive-lights i{display:block;width:9px;height:13px;border-radius:50% 50% 60% 60%;margin-top:-2px;box-shadow:0 0 12px currentColor;animation:fTwinkle 2.2s ease-in-out infinite alternate}
-#festive-lights i:nth-child(4n+1){color:#ff4d6d;background:#ff4d6d;animation-delay:0s}
-#festive-lights i:nth-child(4n+2){color:#ffd23f;background:#ffd23f;animation-delay:.5s}
-#festive-lights i:nth-child(4n+3){color:#39ff88;background:#39ff88;animation-delay:1s}
-#festive-lights i:nth-child(4n){color:#2ee6ff;background:#2ee6ff;animation-delay:1.5s}
+body.festive-on #festive-lights,body.festive-on #festive-ld-lights{display:flex;justify-content:space-around;align-items:flex-start;left:0;right:0;height:20px;pointer-events:none;overflow:hidden}
+body.festive-on #festive-lights{position:fixed;top:env(safe-area-inset-top,0px);z-index:55}
+body.festive-on #festive-ld-lights{position:absolute;top:env(safe-area-inset-top,0px);z-index:2}
+#festive-lights i,#festive-ld-lights i,.fs-lights i{display:block;width:9px;height:13px;border-radius:50% 50% 60% 60%;margin-top:-2px;box-shadow:0 0 12px currentColor;animation:fTwinkle 2.2s ease-in-out infinite alternate}
+#festive-lights i:nth-child(4n+1),#festive-ld-lights i:nth-child(4n+1),.fs-lights i:nth-child(4n+1){color:#ff4d6d;background:#ff4d6d;animation-delay:0s}
+#festive-lights i:nth-child(4n+2),#festive-ld-lights i:nth-child(4n+2),.fs-lights i:nth-child(4n+2){color:#ffd23f;background:#ffd23f;animation-delay:.5s}
+#festive-lights i:nth-child(4n+3),#festive-ld-lights i:nth-child(4n+3),.fs-lights i:nth-child(4n+3){color:#39ff88;background:#39ff88;animation-delay:1s}
+#festive-lights i:nth-child(4n),#festive-ld-lights i:nth-child(4n),.fs-lights i:nth-child(4n){color:#2ee6ff;background:#2ee6ff;animation-delay:1.5s}
 @keyframes fTwinkle{0%{opacity:.45;transform:scale(.88)}100%{opacity:1;transform:scale(1.12)}}
+
+/* Festive loader upgrades: 1.5x-2x planet, thicker brighter ring, SVG hats, rainbow bar */
+body.festive-on #ld .orb{width:clamp(230px,54vw,285px);height:auto;overflow:visible;margin:20px auto 16px;filter:drop-shadow(0 0 28px #ffd23f88)}
+body.festive-on #ld .orb .ring ellipse,body.festive-on #ld .orb .ring path{stroke-width:8px;opacity:.95;filter:drop-shadow(0 0 8px #ffd23faa)}
+body.theme-festive-prep .f-hat-santa,body.theme-christmas .f-hat-santa{display:block}
+body.theme-newyear-2027 .f-hat-party{display:block}
+body.festive-on #ld .bar{width:236px;height:8px;box-shadow:0 0 14px #ffd23f40}
+body.festive-on #ld .bar i{background:linear-gradient(90deg,#ff3d9a,#ff8a00,#ffd23f,#39ff88,#2ee6ff,#8b5cff);animation-duration:1.7s}
+body.festive-ld-fast #ld{transition:opacity .22s,visibility .22s}
+body.festive-ld-fast #ld .bar i{animation-duration:.15s}
 
 body.festive-on #festive-banner{display:block;position:relative;z-index:45;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
 body.festive-on #festive-banner.f-hidden{display:none}
 #festive-banner .fb-wrap{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center}
-#festive-banner .fb-txt{font-weight:700;color:#fff}
-#festive-banner .fb-sub{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#ffffff1a;color:#fff;letter-spacing:.03em}
-#festive-banner .fb-wa{padding:6px 13px;font-size:13px;border-radius:99px}
+#festive-banner .fb-txt{font-weight:700;color:#fff;font-size:14px}
+#festive-banner .fb-wa{padding:6px 14px;font-size:13px;border-radius:99px}
 #festive-banner .fb-x{background:#ffffff14;border:1px solid #ffffff33;color:#fff;border-radius:99px;width:28px;height:28px;cursor:pointer;font:700 15px/1 Outfit,sans-serif;display:inline-grid;place-items:center}
 #festive-banner .fb-x:hover{background:#ffffff2b}
 
 body.festive-on #festive-ld-msg{display:inline-block;margin:14px auto 0;padding:6px 16px;border-radius:99px;font:700 15px/1.2 Outfit,sans-serif;letter-spacing:.03em;border:1px solid #ffffff33;background:#ffffff14;color:#fff}
 body.festive-on #festive-hero-badge{display:inline-flex;align-items:center;gap:8px;margin:0 auto 16px;padding:7px 16px;border-radius:99px;font:700 14px/1.2 Outfit,sans-serif;letter-spacing:.03em;border:1px solid #ffffff33;color:#fff}
 
-/* Snowflakes / Sparkles particles */
+/* Seasonal strip below services grid + Holiday hours strip */
+body.festive-on #festive-strip{display:block;position:relative;margin-top:20px;padding:24px 20px 18px;border-radius:18px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+#festive-strip .fs-lights{position:absolute;top:0;left:0;right:0;height:16px;display:flex;justify-content:space-around;pointer-events:none}
+#festive-strip .fs-lights i{width:7px;height:10px}
+#festive-strip .fs-body{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#festive-strip h3{margin:0 0 8px;font:400 21px/1.15 Bungee,Impact,sans-serif;color:var(--yel)}
+#festive-strip .fs-items{display:flex;gap:8px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+#festive-strip .fs-items li{background:#ffffff12;border:1px solid #ffffff29;border-radius:99px;padding:5px 13px;font-size:14px;color:#fff;font-weight:600}
+#festive-strip .fs-hrs{margin-top:8px;font-size:14px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+body.festive-on #festive-hours:not([hidden]){display:block;margin:0 0 18px;padding:16px 18px;border-radius:16px;border:1px solid #ffd23f66;background:var(--panel)}
+#festive-hours h3{margin:0 0 8px;font-size:17px;color:var(--yel)}
+#festive-hours ul{margin:0;padding-left:18px;color:var(--text);font-size:14px;display:grid;gap:4px}
+
+/* Snowflakes / Sparkles particles (<30 elements, paused when tab hidden) */
 #festive-bg .f-pt{position:absolute;top:-14px;border-radius:50%;pointer-events:none;will-change:transform,opacity}
 @keyframes fFall{0%{transform:translate3d(0,-10px,0) rotate(0deg);opacity:0}12%{opacity:.85}88%{opacity:.75}100%{transform:translate3d(var(--dx,24px),105vh,0) rotate(360deg);opacity:0}}
 @keyframes fBurst{0%{transform:scale(.15);opacity:0}25%{opacity:.95}100%{transform:scale(1.65);opacity:0}}
+body.festive-paused #festive-bg *,body.festive-paused #festive-lights i,body.festive-paused #festive-ld-lights i,body.festive-paused .fs-lights i{animation-play-state:paused!important}
 
 /* Phase 1: Festive Season (Dec 1 - Dec 24) — Cosmic Pine, Gold & Ruby */
 body.theme-festive-prep{--bg:#060c18;--panel:#0e172a;--line:#2d4a6e}
@@ -111,7 +149,7 @@ body.theme-festive-prep::before{background:#060c18}
 body.theme-festive-prep nav{background:#060c18eb}
 body.theme-festive-prep #ld{background:radial-gradient(circle at 50% 35%,#162b47 0%,#060c18 72%)}
 body.theme-festive-prep #festive-bg{background:radial-gradient(circle at 18% 12%,#ffd23f1c,transparent 42%),radial-gradient(circle at 82% 20%,#39ff8818,transparent 45%),radial-gradient(circle at 50% 90%,#ff3d9a16,transparent 50%)}
-body.theme-festive-prep #festive-banner{background:linear-gradient(90deg,#122940,#1c3b2f,#2d1838)}
+body.theme-festive-prep #festive-banner,body.theme-festive-prep #festive-strip{background:linear-gradient(90deg,#122940,#1c3b2f,#2d1838)}
 body.theme-festive-prep #festive-hero-badge{background:linear-gradient(90deg,#ffd23f26,#39ff8826);border-color:#ffd23f88;color:#ffe680}
 body.theme-festive-prep h2{color:#ffd23f}
 body.theme-festive-prep .card{box-shadow:0 0 22px #ffd23f0d}
@@ -122,11 +160,11 @@ body.theme-christmas::before{background:#12050a}
 body.theme-christmas nav{background:#12050aeb;border-bottom-color:#7a2b42}
 body.theme-christmas #ld{background:radial-gradient(circle at 50% 30%,#380c1c 0%,#0b1f15 62%,#12050a 100%)}
 body.theme-christmas #festive-bg{background:radial-gradient(circle at 20% 10%,#ff335526,transparent 44%),radial-gradient(circle at 82% 18%,#22c55e22,transparent 46%),radial-gradient(circle at 50% 85%,#ffd23f1c,transparent 50%)}
-body.theme-christmas #festive-banner{background:linear-gradient(90deg,#6e0f24,#14472c,#6e0f24);border-bottom-color:#ffd23f66}
+body.theme-christmas #festive-banner,body.theme-christmas #festive-strip{background:linear-gradient(90deg,#6e0f24,#14472c,#6e0f24);border-color:#ffd23f66}
 body.theme-christmas #festive-hero-badge{background:linear-gradient(90deg,#ff335533,#22c55e33);border-color:#ffd23faa;color:#fff3c4;box-shadow:0 0 20px #ff335533}
-body.theme-christmas #festive-lights i:nth-child(3n+1){color:#ff3355;background:#ff3355}
-body.theme-christmas #festive-lights i:nth-child(3n+2){color:#ffd23f;background:#ffd23f}
-body.theme-christmas #festive-lights i:nth-child(3n){color:#39ff88;background:#39ff88}
+body.theme-christmas #festive-lights i:nth-child(3n+1),body.theme-christmas #festive-ld-lights i:nth-child(3n+1),body.theme-christmas .fs-lights i:nth-child(3n+1){color:#ff3355;background:#ff3355}
+body.theme-christmas #festive-lights i:nth-child(3n+2),body.theme-christmas #festive-ld-lights i:nth-child(3n+2),body.theme-christmas .fs-lights i:nth-child(3n+2){color:#ffd23f;background:#ffd23f}
+body.theme-christmas #festive-lights i:nth-child(3n),body.theme-christmas #festive-ld-lights i:nth-child(3n),body.theme-christmas .fs-lights i:nth-child(3n){color:#39ff88;background:#39ff88}
 body.theme-christmas h2{color:#ffd23f}
 body.theme-christmas .card{box-shadow:0 0 24px #ff335514}
 
@@ -136,11 +174,11 @@ body.theme-newyear-2027::before{background:#060414}
 body.theme-newyear-2027 nav{background:#060414eb;border-bottom-color:#ffd23f55}
 body.theme-newyear-2027 #ld{background:radial-gradient(circle at 50% 30%,#271559 0%,#060414 74%)}
 body.theme-newyear-2027 #festive-bg{background:radial-gradient(circle at 22% 16%,#ffd23f24,transparent 42%),radial-gradient(circle at 78% 22%,#2ee6ff22,transparent 44%),radial-gradient(circle at 50% 82%,#ff3d9a22,transparent 48%)}
-body.theme-newyear-2027 #festive-banner{background:linear-gradient(90deg,#20104a,#3a2308,#122b47);border-bottom-color:#ffd23f77}
+body.theme-newyear-2027 #festive-banner,body.theme-newyear-2027 #festive-strip{background:linear-gradient(90deg,#20104a,#3a2308,#122b47);border-color:#ffd23f77}
 body.theme-newyear-2027 #festive-hero-badge{background:linear-gradient(90deg,#ffd23f33,#2ee6ff2b);border-color:#ffd23fcc;color:#fff4b8;box-shadow:0 0 24px #ffd23f38}
-body.theme-newyear-2027 #festive-lights i:nth-child(3n+1){color:#ffd23f;background:#ffd23f}
-body.theme-newyear-2027 #festive-lights i:nth-child(3n+2){color:#2ee6ff;background:#2ee6ff}
-body.theme-newyear-2027 #festive-lights i:nth-child(3n){color:#ff3d9a;background:#ff3d9a}
+body.theme-newyear-2027 #festive-lights i:nth-child(3n+1),body.theme-newyear-2027 #festive-ld-lights i:nth-child(3n+1),body.theme-newyear-2027 .fs-lights i:nth-child(3n+1){color:#ffd23f;background:#ffd23f}
+body.theme-newyear-2027 #festive-lights i:nth-child(3n+2),body.theme-newyear-2027 #festive-ld-lights i:nth-child(3n+2),body.theme-newyear-2027 .fs-lights i:nth-child(3n+2){color:#2ee6ff;background:#2ee6ff}
+body.theme-newyear-2027 #festive-lights i:nth-child(3n),body.theme-newyear-2027 #festive-ld-lights i:nth-child(3n),body.theme-newyear-2027 .fs-lights i:nth-child(3n){color:#ff3d9a;background:#ff3d9a}
 body.theme-newyear-2027 h2{color:#ffd23f;text-shadow:0 0 20px #ffd23f44}
 body.theme-newyear-2027 .card{box-shadow:0 0 24px #ffd23f14}
 #festive-bg .f-fw{position:absolute;width:120px;height:120px;border-radius:50%;border:2px dashed #ffd23f;box-shadow:0 0 22px #ffd23f66,inset 0 0 18px #2ee6ff55;animation:fBurst 3.6s ease-out infinite;opacity:0}
@@ -148,8 +186,13 @@ body.theme-newyear-2027 .card{box-shadow:0 0 24px #ffd23f14}
 /* Keep chat & WhatsApp buttons crystal clear on all festive themes */
 body.festive-on .fab,body.festive-on #cw-btn,body.festive-on #cw-box{z-index:75}
 
+/* Calm static loader & effects for reduced-motion OR data-saver */
+body.festive-calm #ld{transition:opacity .22s,visibility .22s}
+body.festive-calm #ld .bar i{animation-duration:.5s!important}
+body.festive-calm #ld .orb .ring,body.festive-calm #ld .logo span,body.festive-calm #festive-lights i,body.festive-calm #festive-ld-lights i,body.festive-calm .fs-lights i,body.festive-calm #festive-bg .f-pt,body.festive-calm #festive-bg .f-fw{animation:none!important}
+body.festive-calm #festive-bg .f-pt,body.festive-calm #festive-bg .f-fw{display:none!important}
 @media(prefers-reduced-motion:reduce){
-  #festive-lights i,#festive-bg .f-pt,#festive-bg .f-fw{animation:none!important}
+  #festive-lights i,#festive-ld-lights i,.fs-lights i,#festive-bg .f-pt,#festive-bg .f-fw{animation:none!important}
   #festive-bg .f-pt,#festive-bg .f-fw{display:none!important}
 }
 /* FESTIVE2026:END */
@@ -158,40 +201,59 @@ body.festive-on .fab,body.festive-on #cw-btn,body.festive-on #cw-box{z-index:75}
 <body>
 <!-- FESTIVE2026:START -->
 <script>
+// Optional holiday opening hours. Example:
+// window.HOLIDAY_HOURS = { lines: ["Wed 24 Dec: 8am to 4pm", "Thu 25 Dec: Closed", "Fri 1 Jan: 10am to 4pm"] };
+window.HOLIDAY_HOURS = { lines: [] };
+
 window.FESTIVE_CAMPAIGN = {
   enabled: true,
+  serverOffsetMs: null,
+  testNowMs: null,
+  onUpdate: null,
   phases: [
     {
       id: "festive-prep",
       start: "2026-12-01T00:00:00+03:00",
       end:   "2026-12-25T00:00:00+03:00",
-      loaderMsg: "Festive season is here! ✨",
-      heroBadge: "🎄 Festive Season at Astro World Cyber ✨",
-      bannerText: "🎄 Festive Season is here! Holiday prints, cards, movies & tech services ready.",
-      bannerSub: "Dec 1 – Dec 24",
-      waText: "Hi Astro World, I'd like to ask about your festive season services!"
+      bannerLead: "Holiday prints, cards, movies & tech services ready.",
+      waText: "Hi Astro World, I'd like to ask about your festive season services!",
+      stripTitle: "Holiday specials",
+      stripItems: [
+        "Christmas cards and posters",
+        "Photo and document printing",
+        "Passport photos",
+        "CVs for January job hunting"
+      ]
     },
     {
       id: "christmas",
       start: "2026-12-25T00:00:00+03:00",
       end:   "2027-01-01T00:00:00+03:00",
-      loaderMsg: "Merry Christmas! 🎅🎄",
-      heroBadge: "🎅 Merry Christmas from Astro World Cyber! 🎄",
-      bannerText: "🎅 Merry Christmas! Wishing all our customers joy, peace & great movies.",
-      bannerSub: "Dec 25 – Dec 31",
-      waText: "Merry Christmas Astro World! I have a quick inquiry."
+      bannerLead: "Wishing all our customers joy, peace & great movies.",
+      waText: "Merry Christmas Astro World! I have a quick inquiry.",
+      stripTitle: "Wishing you a joyful Christmas from the Astro World team 🎄",
+      stripItems: []
     },
     {
       id: "newyear-2027",
       start: "2027-01-01T00:00:00+03:00",
       end:   "2027-01-08T00:00:00+03:00",
-      loaderMsg: "Happy New Year 2027! 🎆",
-      heroBadge: "🎆 Happy New Year 2027 from Astro World Cyber! ✨",
-      bannerText: "🎆 Happy New Year 2027! Wishing you a bright, successful year ahead.",
-      bannerSub: "Jan 1 – Jan 7, 2027",
-      waText: "Happy New Year 2027 Astro World! I'd like to book a service."
+      bannerLead: "Wishing you a bright, successful year ahead.",
+      waText: "Happy New Year 2027 Astro World! I'd like to book a service.",
+      stripTitle: "Start 2027 ready",
+      stripItems: [
+        "CVs and cover letters",
+        "Printing and scanning",
+        "Online applications",
+        "KRA PIN registration"
+      ]
     }
   ],
+  now: function() {
+    if (typeof this.testNowMs === "number") return this.testNowMs;
+    if (typeof this.serverOffsetMs === "number") return Date.now() + this.serverOffsetMs;
+    return Date.now();
+  },
   getActive: function(nowMs) {
     if (!this.enabled) return null;
     try {
@@ -202,18 +264,90 @@ window.FESTIVE_CAMPAIGN = {
         }
       }
     } catch (_) {}
-    var t = typeof nowMs === "number" ? nowMs : Date.now();
+    var t = typeof nowMs === "number" ? nowMs : this.now();
     for (var i = 0; i < this.phases.length; i++) {
       var ph = this.phases[i];
       if (t >= Date.parse(ph.start) && t < Date.parse(ph.end)) return ph;
     }
     return null;
+  },
+  festiveMessage: function(nowMs) {
+    var t = typeof nowMs === "number" ? nowMs : this.now();
+    var active = this.getActive(t);
+    if (!active) return "";
+    if (active.id === "christmas") return "Krismasi Njema! 🎄";
+    if (active.id === "newyear-2027") return "Heri ya Mwaka Mpya 2027! 🎆";
+    // Kenya time (UTC+03:00) calendar days until 25 Dec 2026
+    var eat = new Date(t + 10800000);
+    var todayEat = Date.UTC(eat.getUTCFullYear(), eat.getUTCMonth(), eat.getUTCDate());
+    var xmasEat = Date.UTC(2026, 11, 25);
+    var days = Math.round((xmasEat - todayEat) / 86400000);
+    if (days <= 0) return "Christmas is here! 🎄";
+    if (days === 1) return "1 day to Christmas 🎄";
+    return days + " days to Christmas 🎄";
+  },
+  watchlist: function(list) {
+    var active = this.getActive();
+    if (!active || (active.id !== "festive-prep" && active.id !== "christmas")) return [];
+    var kw = /\b(christmas|holidays?|santa|grinch|elf)\b/i;
+    return (list || []).filter(function(i) {
+      var g = Array.isArray(i.g) ? i.g : [];
+      if (g.indexOf("Family") !== -1 || g.indexOf("Kids") !== -1) return true;
+      return kw.test((i.t || "") + " " + (i.d || ""));
+    });
+  },
+  syncServerDate: function(dateHdr) {
+    if (!dateHdr) return;
+    var parsed = Date.parse(dateHdr);
+    if (!isNaN(parsed) && parsed > 1700000000000) {
+      this.serverOffsetMs = parsed - Date.now();
+      if (typeof this.onUpdate === "function") this.onUpdate(true);
+    }
+  },
+  setTestDate: function(isoOrNull) {
+    if (!isoOrNull) {
+      this.testNowMs = null;
+    } else {
+      var ms = typeof isoOrNull === "number" ? isoOrNull : Date.parse(isoOrNull);
+      this.testNowMs = isNaN(ms) ? null : ms;
+    }
+    if (typeof this.onUpdate === "function") this.onUpdate(true);
   }
 };
+window.festiveMessage = function(nowMs) { return window.FESTIVE_CAMPAIGN.festiveMessage(nowMs); };
+
 (function(){
-  var active = window.FESTIVE_CAMPAIGN.getActive();
+  var cfg = window.FESTIVE_CAMPAIGN;
+  try {
+    var td = new URLSearchParams(location.search).get("testDate");
+    if (td) {
+      var ms = Date.parse(td);
+      if (!isNaN(ms)) cfg.testNowMs = ms;
+    }
+  } catch (_) {}
+  var calm = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+    !!(navigator.connection && navigator.connection.saveData);
+  if (calm) document.body.classList.add("festive-calm");
+
+  var active = cfg.getActive();
   if (active) {
     document.body.classList.add("festive-on", "theme-" + active.id);
+    var seen = false;
+    try { seen = sessionStorage.getItem("festive2026_ld_seen") === "1"; } catch (_) {}
+    var delay = 1800;
+    if (calm) {
+      delay = 550;
+    } else if (seen) {
+      document.body.classList.add("festive-ld-fast");
+      delay = 120;
+    } else {
+      try { sessionStorage.setItem("festive2026_ld_seen", "1"); } catch (_) {}
+      delay = 1800;
+    }
+    setTimeout(function(){
+      var ld = document.getElementById("ld");
+      if (ld) ld.classList.add("out");
+    }, delay);
   }
 })();
 </script>
@@ -223,6 +357,7 @@ window.FESTIVE_CAMPAIGN = {
 <canvas id="stars"></canvas>
 
 <div id="ld" role="status" aria-label="Loading Astro World">
+  <!-- FESTIVE2026:START --><div id="festive-ld-lights" aria-hidden="true"></div><span class="f-sr">Loading</span><!-- FESTIVE2026:END -->
   <div>
     <svg class="orb" viewBox="0 0 120 84" aria-hidden="true">
       <defs>
@@ -234,6 +369,20 @@ window.FESTIVE_CAMPAIGN = {
         <circle cx="60" cy="42" r="27" fill="url(#pg)"/>
         <path d="M4 42 A56 14 0 0 0 116 42" fill="none" stroke="url(#rg)" stroke-width="5"/>
       </g>
+      <!-- FESTIVE2026:START -->
+      <g class="f-hat f-hat-santa" transform="rotate(-10 60 18)">
+        <path d="M39 21 C43 1, 61 -11, 86 -2 C78 4, 74 12, 79 20 Z" fill="#e6193c" stroke="#990b24" stroke-width="1.2" stroke-linejoin="round"/>
+        <rect x="35" y="17" width="46" height="8.5" rx="4.2" fill="#fff8f0" stroke="#dfd6f2" stroke-width="1"/>
+        <circle cx="87" cy="-1" r="5.8" fill="#fff8f0" stroke="#dfd6f2" stroke-width="1"/>
+      </g>
+      <g class="f-hat f-hat-party" transform="rotate(8 60 16)">
+        <polygon points="45,20 60,-14 75,20" fill="#ffd23f" stroke="#2ee6ff" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M50 9 L64 2 M48 16 L70 9" stroke="#ff3d9a" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="43" y="18" width="34" height="5" rx="2.5" fill="#8b5cff" stroke="#2ee6ff" stroke-width=".9"/>
+        <circle cx="60" cy="-15.5" r="4.5" fill="#2ee6ff"/>
+        <circle cx="60" cy="-15.5" r="2" fill="#fff"/>
+      </g>
+      <!-- FESTIVE2026:END -->
     </svg>
     <h1 class="logo" data-logo></h1>
     <!-- FESTIVE2026:START --><div id="festive-ld-msg"></div><!-- FESTIVE2026:END -->
@@ -245,7 +394,6 @@ window.FESTIVE_CAMPAIGN = {
 <aside id="festive-banner" role="region" aria-label="Festive greeting">
   <div class="fb-wrap">
     <span class="fb-txt" id="fb-txt"></span>
-    <span class="fb-sub" id="fb-sub"></span>
     <a class="btn wa fb-wa" id="fb-wa" href="#">WhatsApp us</a>
     <button type="button" class="fb-x" id="fb-x" aria-label="Dismiss festive banner">×</button>
   </div>
@@ -270,6 +418,19 @@ window.FESTIVE_CAMPAIGN = {
     <p class="sub">Walk in or book ahead. We help with the paperwork and the tech.</p>
     <div class="grid" id="svc"></div>
     <p class="sub" style="margin-top:14px">We assist with KRA, SHA and eCitizen applications. Official fees are paid to the government portals.</p>
+    <!-- FESTIVE2026:START -->
+    <div id="festive-strip" role="region" aria-label="Seasonal highlights">
+      <div class="fs-lights" id="fs-lights" aria-hidden="true"></div>
+      <div class="fs-body">
+        <div>
+          <h3 id="fs-title"></h3>
+          <ul class="fs-items" id="fs-items"></ul>
+          <div class="fs-hrs" id="fs-hrs" hidden></div>
+        </div>
+        <a class="btn" href="#book">Book now</a>
+      </div>
+    </div>
+    <!-- FESTIVE2026:END -->
   </section>
 
   <section id="movies">
@@ -279,7 +440,7 @@ window.FESTIVE_CAMPAIGN = {
     <div class="chips" id="chips"></div>
     <div id="cat"></div>
     <div class="empty" id="none" hidden>No titles here yet. Request one below.</div>
-    <div class="two" style="margin-top:20px">
+    <div class="two req-two" style="margin-top:20px">
       <form class="card" id="reqF">
         <h3>Request a movie or series</h3>
         <input name="website" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" aria-hidden="true">
@@ -291,7 +452,7 @@ window.FESTIVE_CAMPAIGN = {
         <p class="sub" style="font-size:13px;margin:4px 0 0">Privacy: We collect only what is needed to reply, and use it only for that.</p>
         <div class="msg" aria-live="polite"></div>
       </form>
-      <div class="card c3"><h3>How requests work</h3><ul><li>Send us the title and we reply on WhatsApp.</li><li>We confirm availability and the price.</li><li>Requests are subject to availability and licensing.</li></ul></div>
+      <div class="card c3 how-card"><h3>How requests work</h3><ul><li>Send us the title and we reply on WhatsApp.</li><li>We confirm availability and the price.</li><li>Requests are subject to availability and licensing.</li></ul></div>
     </div>
   </section>
 
@@ -329,16 +490,18 @@ window.FESTIVE_CAMPAIGN = {
   </section>
 
   <section id="contact">
+    <!-- FESTIVE2026:START --><div id="festive-hours" hidden></div><!-- FESTIVE2026:END -->
     <h2>Talk to us</h2>
     <div class="grid">
       <div class="card c2"><h3>WhatsApp and calls</h3><p style="margin:0 0 12px">+254 751 116 241</p><a class="btn wa" data-wa="Hi Astro World, I have a question.">Chat now</a> <a class="btn alt" href="tel:+254751116241">Call</a></div>
       <div class="card c1"><h3>Email</h3><p style="margin:0 0 12px">astroprint27@gmail.com</p><a class="btn alt" href="mailto:astroprint27@gmail.com">Write to us</a></div>
     </div>
+    <p class="portal-note">Use official portals only for results and applications. Never share passwords, PINs or OTP codes with anyone.</p>
   </section>
 </main>
 
 <footer><div class="wrap"><div class="logo" data-logo></div>Tech today. Possibilities forever.</div></footer>
-<a class="btn wa fab" data-wa="Hi Astro World, I have a question.">Chat on WhatsApp</a>
+<a class="btn wa fab" data-wa="Hi Astro World, I have a question." aria-label="Chat on WhatsApp"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.5 14.1c-.2.6-1.3 1.2-1.8 1.3-.5.1-1.1.1-1.8-.1a16.4 16.4 0 0 1-5.6-3.7c-1.5-1.7-2.4-3.7-2.4-4.7 0-1 .5-1.6 1-2 .3-.2.6-.3.9-.3h.6c.2 0 .5 0 .7.5l.9 2.2c.1.2.1.4 0 .6-.2.3-.4.5-.6.8-.2.2-.4.4-.2.7.3.5 1.1 1.7 2.3 2.7 1.5 1.3 2.7 1.7 3.1 1.9.3.1.6.1.8-.1l1-1.2c.2-.3.5-.3.8-.2l2.1 1c.3.2.5.3.6.4.1.2.1.8-.1 1.5z"/></svg><span class="fab-label">Chat on WhatsApp</span></a>
 
 <script>
 /* API endpoint (format: https://iqdzokybhggiilzscnxv.supabase.co/functions/v1). Leave empty to use offline sample catalog */
@@ -443,8 +606,16 @@ let tim = null, G = "All", showMoreGenres = false;
 function card(i) {
   const c = el("article", "pc"), p = el("div", "poster");
   p.style.background = "linear-gradient(155deg,#8b5cff,#05030f)";
-  if (i.img) { const m = el("img"); m.src = i.img; m.alt = i.t + " poster"; m.loading = "lazy"; p.appendChild(m); }
-  p.appendChild(el("small", "", i.s)); c.appendChild(p);
+  const fb = el("b", "", i.t);
+  p.appendChild(fb);
+  if (i.img) {
+    fb.hidden = true;
+    const m = el("img"); m.src = i.img; m.alt = i.t + " poster"; m.loading = "lazy";
+    m.addEventListener("error", () => { m.remove(); fb.hidden = false; });
+    p.appendChild(m);
+  }
+  if (i.s) p.appendChild(el("small", "", i.s));
+  c.appendChild(p);
   c.appendChild(el("b", "pt", i.t)); c.appendChild(el("div", "pg", i.g.join(", "))); c.appendChild(el("p", "pd", i.d));
   const b = el("button", "btn alt", "Request this"); b.type = "button";
   b.addEventListener("click", () => wa("Hi Astro World, I’m interested in ‘" + i.t + "’. Is it available?"));
@@ -480,6 +651,9 @@ function render() {
   const list = CATALOG.filter(i => (G === "All" || i.g.includes(G)) && (!q || (i.t + " " + i.g.join(" ") + " " + i.d).toLowerCase().includes(q)));
   let shown = 0;
   const add = (n, items, auto) => { if (items.length) { box.appendChild(row(n, items, auto)); shown++; } };
+  /* FESTIVE2026:START */
+  if (window.FESTIVE_CAMPAIGN && window.FESTIVE_CAMPAIGN.watchlist) add("Holiday watchlist", window.FESTIVE_CAMPAIGN.watchlist(list));
+  /* FESTIVE2026:END */
   add("Trending now", list.filter(i => i.trend), true);
   add("Series", list.filter(i => i.cat === "series"));
   add("Movies", list.filter(i => i.cat === "movies"));
@@ -534,17 +708,27 @@ buildGenres();
 render();
 renderReviews();
 
-const _now = new Date();
-$("#bkD").min = new Date(_now.getTime() - _now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// Kenya time (UTC+03:00) minimum booking date
+$("#bkD").min = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+
+async function fetchWithTimeout(url, opts = {}, ms = 10000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
 
 async function postIntake(payload) {
   if (!API) return null;
   try {
-    const res = await fetch(API + "/shop-intake", {
+    const res = await fetchWithTimeout(API + "/shop-intake", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
+    }, 10000);
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.json();
   } catch (err) {
@@ -555,7 +739,9 @@ async function postIntake(payload) {
 
 $("#reqF").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, d = new FormData(f);
+  const f = e.target, btn = f.querySelector('button[type="submit"]'), d = new FormData(f);
+  if (btn.disabled) return;
+  btn.disabled = true;
   const payload = {
     type: "request",
     n: d.get("n"),
@@ -565,15 +751,19 @@ $("#reqF").addEventListener("submit", async e => {
     website: d.get("website") || ""
   };
   ok(f, "Sending request...");
-  const res = await postIntake(payload);
-  if (res && res.ok) {
-    ok(f, "Thank you! Your request has been received. We will reply on WhatsApp soon.");
-    f.reset();
-  } else {
-    ok(f, "Connecting to WhatsApp...", true);
-    setTimeout(() => {
-      wa("Hi Astro World, I’d like to request a " + d.get("k") + ": " + d.get("t") + ". My name is " + d.get("n") + (d.get("p") ? " (" + d.get("p") + ")" : "") + ".");
-    }, 600);
+  try {
+    const res = await postIntake(payload);
+    if (res && res.ok) {
+      ok(f, "Thank you! Your request has been received. We will reply on WhatsApp soon.");
+      f.reset();
+    } else {
+      ok(f, "Connecting to WhatsApp...", true);
+      setTimeout(() => {
+        wa("Hi Astro World, I’d like to request a " + d.get("k") + ": " + d.get("t") + ". My name is " + d.get("n") + (d.get("p") ? " (" + d.get("p") + ")" : "") + ".");
+      }, 600);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -584,7 +774,9 @@ function bookText(f) {
 
 $("#bkF").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, d = new FormData(f);
+  const f = e.target, btn = f.querySelector('button[type="submit"]'), d = new FormData(f);
+  if (btn.disabled) return;
+  btn.disabled = true;
   const payload = {
     type: "booking",
     n: d.get("n"),
@@ -596,13 +788,18 @@ $("#bkF").addEventListener("submit", async e => {
     website: d.get("website") || ""
   };
   ok(f, "Booking appointment...");
-  const res = await postIntake(payload);
-  if (res && res.ok) {
-    ok(f, "Thank you! Your appointment is booked. We will confirm on WhatsApp shortly.");
-    f.reset();
-  } else {
-    ok(f, "Connecting to WhatsApp...", true);
-    setTimeout(() => { wa(bookText(f)); }, 600);
+  try {
+    const res = await postIntake(payload);
+    if (res && res.ok) {
+      ok(f, "Thank you! Your appointment is booked. We will confirm on WhatsApp shortly.");
+      f.reset();
+      $("#bkD").min = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+    } else {
+      ok(f, "Connecting to WhatsApp...", true);
+      setTimeout(() => { wa(bookText(f)); }, 600);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -615,7 +812,9 @@ $("#bkM").addEventListener("click", () => {
 
 $("#rvF").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, d = new FormData(f);
+  const f = e.target, btn = f.querySelector('button[type="submit"]'), d = new FormData(f);
+  if (btn.disabled) return;
+  btn.disabled = true;
   const payload = {
     type: "review",
     n: d.get("n"),
@@ -624,15 +823,19 @@ $("#rvF").addEventListener("submit", async e => {
     website: d.get("website") || ""
   };
   ok(f, "Submitting review...");
-  const res = await postIntake(payload);
-  if (res && res.ok) {
-    ok(f, "Thank you for your feedback! Your review has been submitted for approval.");
-    f.reset();
-  } else {
-    ok(f, "Connecting to WhatsApp...", true);
-    setTimeout(() => {
-      wa("Review for Astro World\nName: " + d.get("n") + "\nRating: " + d.get("r") + "/5\n" + d.get("t"));
-    }, 600);
+  try {
+    const res = await postIntake(payload);
+    if (res && res.ok) {
+      ok(f, "Thank you for your feedback! Your review has been submitted for approval.");
+      f.reset();
+    } else {
+      ok(f, "Connecting to WhatsApp...", true);
+      setTimeout(() => {
+        wa("Review for Astro World\nName: " + d.get("n") + "\nRating: " + d.get("r") + "/5\n" + d.get("t"));
+      }, 600);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -640,7 +843,10 @@ $("#rvF").addEventListener("submit", async e => {
 async function loadFeed() {
   if (!API) return;
   try {
-    const res = await fetch(API + "/shop-feed");
+    const res = await fetchWithTimeout(API + "/shop-feed", {}, 10000);
+    /* FESTIVE2026:START */
+    if (window.FESTIVE_CAMPAIGN && window.FESTIVE_CAMPAIGN.syncServerDate) window.FESTIVE_CAMPAIGN.syncServerDate(res.headers.get("Date"));
+    /* FESTIVE2026:END */
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.catalog) && data.catalog.length > 0) {
@@ -685,7 +891,7 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
 #cw-btn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:900;background:linear-gradient(135deg,var(--pink),var(--pur));color:#fff;border:none;border-radius:50px;padding:13px 20px;font:700 14px Outfit,sans-serif;cursor:pointer;box-shadow:0 4px 24px #ff3d9a66;display:flex;align-items:center;gap:8px;transition:transform .2s,box-shadow .2s}
 #cw-btn:hover{transform:translateY(-2px);box-shadow:0 6px 32px #ff3d9a99}
 #cw-btn .cw-dot{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 6px var(--grn);animation:cwPulse 2s infinite}
-#cw-unread{display:none;background:var(--yel);color:#111;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:2px}
+#cw-unread{display:none;background:var(--yel);color:#111;border-radius:99px;font-size:13px;font-weight:800;padding:1px 7px;margin-left:2px}
 @keyframes cwPulse{0%,100%{opacity:1}50%{opacity:.4}}
 #cw-box{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:901;width:340px;max-width:calc(100vw - 32px);height:min(500px,calc(100vh - 120px));background:#0d0722;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 50px #000c,0 0 30px #8b5cff33;display:none;flex-direction:column;overflow:hidden;font-family:Outfit,sans-serif;transform-origin:bottom left}
 #cw-box.open{display:flex;animation:cwIn .22s ease-out}
@@ -693,7 +899,7 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
 #cw-head{background:linear-gradient(135deg,#2a0f55,#0d0722);padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 #cw-head .cw-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),var(--pur));font-size:18px;flex-shrink:0}
 #cw-head .cw-title{font-family:Bungee,sans-serif;font-size:13px;color:var(--yel);letter-spacing:.05em}
-#cw-head .cw-sub{font-size:11px;color:var(--grn);margin-top:2px}
+#cw-head .cw-sub{font-size:13px;color:var(--grn);margin-top:2px}
 #cw-close{margin-left:auto;background:none;border:none;color:var(--mut);cursor:pointer;font-size:22px;line-height:1;padding:0 4px}
 .cw-name-step{padding:22px 18px;display:flex;flex-direction:column;gap:12px;flex:1}
 .cw-name-step p{margin:0;font-size:14px;color:var(--mut)}
@@ -707,18 +913,18 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
 .cw-row.me{align-self:flex-end;align-items:flex-end}
 .cw-row.admin{align-self:flex-start;align-items:flex-start}
 .cw-row.same{margin-top:0}.cw-row.same .cw-who{display:none}
-.cw-who{font-size:10px;color:var(--mut);margin:0 4px 3px;font-weight:600}
+.cw-who{font-size:13px;color:var(--mut);margin:0 4px 3px;font-weight:600}
 .cw-bub{padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.4;word-break:break-word;white-space:pre-wrap}
 .cw-row.me .cw-bub{background:linear-gradient(135deg,var(--pur),var(--pink));color:#fff;border-bottom-right-radius:4px}
 .cw-row.admin .cw-bub{background:#1a0f3d;border:1px solid var(--line);border-bottom-left-radius:4px}
-.cw-tick{font-size:10px;color:var(--mut);margin:2px 4px 0}
+.cw-tick{font-size:13px;color:var(--mut);margin:2px 4px 0}
 .cw-row.failed .cw-bub{opacity:.6;border:1px solid #ff4455}
-.cw-sys{align-self:center;font-size:12px;color:var(--mut);text-align:center;margin:10px 0;padding:6px 12px;background:#140c34;border-radius:99px}
+.cw-sys{align-self:center;font-size:13px;color:var(--mut);text-align:center;margin:10px 0;padding:6px 12px;background:#140c34;border-radius:99px}
 #cw-footer{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end}
 #cw-inp{flex:1;background:#07041a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:400 14px Outfit,sans-serif;resize:none;height:42px;max-height:100px}
 #cw-send{background:linear-gradient(90deg,var(--pink),var(--pur));color:#fff;border:none;border-radius:10px;width:44px;height:42px;cursor:pointer;font-size:17px;flex-shrink:0}
 #cw-ended{padding:12px;border-top:1px solid var(--line);display:none}
-@media(max-width:520px){#cw-btn .cw-label{display:none}#cw-btn{padding:14px 16px}}
+@media(max-width:600px){#cw-btn .cw-label{display:none}#cw-btn{padding:11px 14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:max(12px,env(safe-area-inset-left,0px));min-width:46px;min-height:46px;justify-content:center}}
 </style>
 
 <button id="cw-btn" type="button" aria-label="Chat with us">
@@ -730,25 +936,25 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
     <div class="cw-av">🪐</div>
     <div>
       <div class="cw-title">ASTRO WORLD</div>
-      <div class="cw-sub">● Online · we usually reply in minutes</div>
+      <div class="cw-sub">We reply as soon as we can</div>
     </div>
     <button id="cw-close" type="button" aria-label="Minimise chat">✕</button>
   </div>
 
   <form class="cw-name-step" id="cw-step1">
     <p>👋 Hi there! Tell us your name and ask us anything — prices, services, movies…</p>
-    <input id="cw-name-inp" placeholder="Your name" maxlength="40" autocomplete="off" required>
+    <input id="cw-name-inp" aria-label="Your name" placeholder="Your name" maxlength="40" autocomplete="off" required>
     <button class="cw-primary" id="cw-start-btn" type="submit">Start chat →</button>
-    <small style="font-size:11px;color:var(--mut);line-height:1.35">🔒 Privacy: Chat messages are used only to assist you and are automatically deleted after 90 days.</small>
+    <small style="font-size:13px;color:var(--mut);line-height:1.45">🔒 Privacy: Chat messages are used only to assist you and are automatically deleted after 90 days.</small>
   </form>
 
   <div id="cw-step2" style="display:none;flex-direction:column;flex:1;min-height:0">
     <div id="cw-msgs"></div>
     <div id="cw-footer">
-      <textarea id="cw-inp" rows="1" maxlength="500" placeholder="Type a message…"></textarea>
+      <textarea id="cw-inp" aria-label="Type a message" rows="1" maxlength="500" placeholder="Type a message…"></textarea>
       <button id="cw-send" type="button" aria-label="Send">➤</button>
     </div>
-    <div style="padding:0 12px 8px;font-size:10px;color:var(--mut);text-align:center">🔒 Messages are auto-deleted after 90 days.</div>
+    <div style="padding:0 12px 8px;font-size:13px;color:var(--mut);text-align:center">🔒 Messages are auto-deleted after 90 days.</div>
     <div id="cw-ended"><button class="cw-primary" id="cw-restart" type="button">Start a new chat</button></div>
   </div>
 </div>
@@ -968,36 +1174,43 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
 (function(){
   var cfg = window.FESTIVE_CAMPAIGN;
   if (!cfg) return;
-  var currentId = null;
-  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var currentId = "__init__";
+  var calm = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+    !!(navigator.connection && navigator.connection.saveData);
   var phaseClasses = cfg.phases.map(function(p){ return "theme-" + p.id; });
 
   function storageKey(id) { return "festive2026_dismiss_" + id; }
   function isDismissed(id) { try { return sessionStorage.getItem(storageKey(id)) === "1"; } catch (_) { return false; } }
   function setDismissed(id) { try { sessionStorage.setItem(storageKey(id), "1"); } catch (_) {} }
 
-  function buildLights() {
-    var box = document.getElementById("festive-lights");
+  function fillBulbRow(id, maxBulbs, stepPx) {
+    var box = document.getElementById(id);
     if (!box) return;
     box.replaceChildren();
-    var count = Math.min(28, Math.max(12, Math.floor(innerWidth / 52)));
+    var count = Math.min(maxBulbs, Math.max(10, Math.floor(innerWidth / stepPx)));
     for (var i = 0; i < count; i++) box.appendChild(document.createElement("i"));
+  }
+
+  function buildLights() {
+    fillBulbRow("festive-lights", 26, 54);
+    fillBulbRow("festive-ld-lights", 22, 60);
+    fillBulbRow("fs-lights", 18, 62);
   }
 
   function buildParticles(id) {
     var bg = document.getElementById("festive-bg");
     if (!bg) return;
     bg.replaceChildren();
-    if (reduced) return;
+    if (calm) return;
     var isNY = id === "newyear-2027";
     var colors = isNY ? ["#ffd23f", "#2ee6ff", "#ff3d9a", "#ffffff"]
       : id === "christmas" ? ["#ffffff", "#ffd23f", "#ffe8ee", "#b8ffd6"]
       : ["#ffffff", "#ffe680", "#d9f3ff"];
-    var n = isNY ? 24 : 26;
+    var n = 20;
     for (var i = 0; i < n; i++) {
       var p = document.createElement("span");
       p.className = "f-pt";
-      var sz = (isNY ? 4 : 3) + Math.random() * (isNY ? 5 : 4);
+      var sz = (isNY ? 4 : 3) + Math.random() * (isNY ? 4 : 3.5);
       p.style.width = sz + "px";
       p.style.height = sz + "px";
       p.style.left = (Math.random() * 100).toFixed(1) + "%";
@@ -1027,39 +1240,104 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
     }
   }
 
-  function applyPhase() {
-    var active = cfg.getActive();
-    var nextId = active ? active.id : null;
-    if (nextId === currentId) return;
-    currentId = nextId;
+  function renderStripAndHours(active) {
+    var hrsCfg = (window.HOLIDAY_HOURS && Array.isArray(window.HOLIDAY_HOURS.lines)) ? window.HOLIDAY_HOURS.lines.filter(Boolean) : [];
+    var hrsBox = document.getElementById("festive-hours");
+    if (hrsBox) {
+      hrsBox.replaceChildren();
+      if (active && hrsCfg.length > 0) {
+        hrsBox.hidden = false;
+        var h3 = document.createElement("h3");
+        h3.textContent = "Holiday hours";
+        var ul = document.createElement("ul");
+        hrsCfg.forEach(function(line) {
+          var li = document.createElement("li");
+          li.textContent = String(line);
+          ul.appendChild(li);
+        });
+        hrsBox.appendChild(h3);
+        hrsBox.appendChild(ul);
+      } else {
+        hrsBox.hidden = true;
+      }
+    }
 
-    document.body.classList.remove("festive-on");
-    phaseClasses.forEach(function(c){ document.body.classList.remove(c); });
+    var fsTitle = document.getElementById("fs-title");
+    var fsItems = document.getElementById("fs-items");
+    var fsHrs = document.getElementById("fs-hrs");
+    if (!active) {
+      if (fsTitle) fsTitle.textContent = "";
+      if (fsItems) fsItems.replaceChildren();
+      if (fsHrs) { fsHrs.replaceChildren(); fsHrs.hidden = true; }
+      return;
+    }
+    if (fsTitle) fsTitle.textContent = active.stripTitle || "";
+    if (fsItems) {
+      fsItems.replaceChildren();
+      (active.stripItems || []).forEach(function(item) {
+        var li = document.createElement("li");
+        li.textContent = item;
+        fsItems.appendChild(li);
+      });
+    }
+    if (fsHrs) {
+      fsHrs.replaceChildren();
+      if (active.id === "christmas" && hrsCfg.length > 0) {
+        fsHrs.hidden = false;
+        hrsCfg.forEach(function(line) {
+          var s = document.createElement("span");
+          s.textContent = "• " + String(line);
+          fsHrs.appendChild(s);
+        });
+      } else {
+        fsHrs.hidden = true;
+      }
+    }
+  }
 
-    var bg = document.getElementById("festive-bg");
-    var lights = document.getElementById("festive-lights");
-    var banner = document.getElementById("festive-banner");
+  function updateTexts(active) {
+    var msg = window.festiveMessage();
     var ldMsg = document.getElementById("festive-ld-msg");
     var heroBadge = document.getElementById("festive-hero-badge");
+    var txt = document.getElementById("fb-txt");
+    if (ldMsg) ldMsg.textContent = msg;
+    if (heroBadge) heroBadge.textContent = msg;
+    if (txt) txt.textContent = active ? (msg + " · " + active.bannerLead) : "";
+  }
+
+  function applyPhase(forceRefresh) {
+    var active = cfg.getActive();
+    var nextId = active ? active.id : null;
+    var phaseChanged = nextId !== currentId;
+    currentId = nextId;
 
     if (!active) {
-      if (bg) bg.replaceChildren();
-      if (lights) lights.replaceChildren();
-      if (ldMsg) ldMsg.textContent = "";
-      if (heroBadge) heroBadge.textContent = "";
+      document.body.classList.remove("festive-on");
+      phaseClasses.forEach(function(c){ document.body.classList.remove(c); });
+      ["festive-bg", "festive-lights", "festive-ld-lights", "fs-lights"].forEach(function(id){
+        var n = document.getElementById(id);
+        if (n) n.replaceChildren();
+      });
+      updateTexts(null);
+      renderStripAndHours(null);
+      if (phaseChanged && typeof render === "function") render();
       return;
     }
 
-    document.body.classList.add("festive-on", "theme-" + active.id);
-    if (ldMsg) ldMsg.textContent = active.loaderMsg;
-    if (heroBadge) heroBadge.textContent = active.heroBadge;
+    if (phaseChanged) {
+      document.body.classList.remove("festive-on");
+      phaseClasses.forEach(function(c){ document.body.classList.remove(c); });
+      document.body.classList.add("festive-on", "theme-" + active.id);
+      buildLights();
+      buildParticles(active.id);
+    }
 
-    var txt = document.getElementById("fb-txt");
-    var sub = document.getElementById("fb-sub");
+    updateTexts(active);
+    renderStripAndHours(active);
+
+    var banner = document.getElementById("festive-banner");
     var waBtn = document.getElementById("fb-wa");
     var xBtn = document.getElementById("fb-x");
-    if (txt) txt.textContent = active.bannerText;
-    if (sub) sub.textContent = active.bannerSub;
     if (banner) banner.classList.toggle("f-hidden", isDismissed(active.id));
     if (waBtn) {
       waBtn.onclick = function(e) {
@@ -1073,13 +1351,22 @@ setTimeout(() => { $("#ld").classList.add("out"); }, matchMedia("(prefers-reduce
         if (banner) banner.classList.add("f-hidden");
       };
     }
-    buildLights();
-    buildParticles(active.id);
+
+    if ((phaseChanged || forceRefresh) && typeof render === "function") render();
   }
 
-  applyPhase();
-  setInterval(applyPhase, 30000);
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden) applyPhase(); });
+  cfg.onUpdate = function(force) { applyPhase(!!force); };
+  cfg.refresh = function() { applyPhase(true); };
+
+  function syncVisibility() {
+    document.body.classList.toggle("festive-paused", !!document.hidden);
+    if (!document.hidden) applyPhase(false);
+  }
+
+  applyPhase(false);
+  syncVisibility();
+  setInterval(function(){ if (!document.hidden) applyPhase(false); }, 30000);
+  document.addEventListener("visibilitychange", syncVisibility);
 })();
 </script>
 <!-- FESTIVE2026:END -->

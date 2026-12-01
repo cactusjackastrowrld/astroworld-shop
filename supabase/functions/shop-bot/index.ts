@@ -43,6 +43,70 @@ function escapeHtml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const FORBIDDEN_SUBTITLE_RE = /\b(cam|hdcam|camrip|ts|hdts|telesync|tc|telecine|hdrip|webrip|web-dl|webdl|bluray|blu-ray|brrip|bdrip|dvdrip|dvdscr|screener|xvid|x264|x265|hevc|1080p|720p|2160p|480p|hd)\b/i;
+
+function detectImageMime(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return { mime: "image/jpeg", ext: "jpg" };
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return { mime: "image/png", ext: "png" };
+  if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return { mime: "image/webp", ext: "webp" };
+  return null;
+}
+
+async function sendCatalogPage(botToken: string, supabase: any, chatId: number, offset = 0, search = "") {
+  const pageSize = 10;
+  let q = supabase
+    .from("catalog")
+    .select("id, title, category, sub, trending, active, created_at", { count: "exact" })
+    .eq("active", true)
+    .order("created_at", { ascending: false });
+  if (search) q = q.ilike("title", `%${search}%`);
+  const { data: items, count } = await q.range(offset, offset + pageSize - 1);
+  const total = count ?? 0;
+
+  if (!items || items.length === 0) {
+    await tgCall(botToken, "sendMessage", {
+      chat_id: chatId,
+      text: search
+        ? `🎬 No active titles matching "${escapeHtml(search)}".`
+        : "🎬 Catalog is empty. Send a photo with a caption to add your first title!",
+      parse_mode: "HTML",
+    });
+    return;
+  }
+
+  for (const item of items) {
+    const itemMsg = `🎬 <b>${escapeHtml(item.title)}</b>\n` +
+      `Category: ${escapeHtml(item.category)}${item.sub ? " (" + escapeHtml(item.sub) + ")" : ""}\n` +
+      `Trending: ${item.trending ? "Yes ⭐" : "No"}`;
+    await tgCall(botToken, "sendMessage", {
+      chat_id: chatId,
+      text: itemMsg,
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "✏️ Edit", callback_data: `cat:edit:${item.id}` },
+            { text: "⚡ Toggle Trending", callback_data: `cat:trend:${item.id}` },
+            { text: "🗑 Remove", callback_data: `cat:rem:${item.id}` },
+          ],
+        ],
+      },
+    });
+  }
+
+  if (total > pageSize && !search) {
+    const navRow: any[] = [];
+    if (offset > 0) navRow.push({ text: "⬅ Prev 10", callback_data: `list_p:${Math.max(0, offset - pageSize)}` });
+    if (offset + pageSize < total) navRow.push({ text: "Next 10 ➡", callback_data: `list_p:${offset + pageSize}` });
+    await tgCall(botToken, "sendMessage", {
+      chat_id: chatId,
+      text: `📄 Showing <b>${offset + 1}–${Math.min(offset + items.length, total)}</b> of <b>${total}</b> active titles.`,
+      parse_mode: "HTML",
+      reply_markup: navRow.length ? { inline_keyboard: [navRow] } : undefined,
+    });
+  }
+}
+
 async function tgCall(botToken: string, method: string, payload: any) {
   const url = `https://api.telegram.org/bot${botToken}/${method}`;
   try {
@@ -106,6 +170,14 @@ serve(async (req) => {
 
     // Answer callback query so button stops spinning
     await tgCall(botToken, "answerCallbackQuery", { callback_query_id: cb.id });
+    const safeOrigText = escapeHtml(cb.message?.text || "");
+
+    // Pagination for /list
+    if (data.startsWith("list_p:")) {
+      const nextOffset = Math.max(0, parseInt(data.replace("list_p:", ""), 10) || 0);
+      await sendCatalogPage(botToken, supabase, chatId, nextOffset, "");
+      return new Response("OK", { status: 200 });
+    }
 
     // Review Moderation: Approve
     if (data.startsWith("rev:app:")) {
@@ -115,7 +187,7 @@ serve(async (req) => {
       await tgCall(botToken, "editMessageText", {
         chat_id: chatId,
         message_id: messageId,
-        text: `${cb.message.text}\n\n✅ <b>Approved & published to website!</b>`,
+        text: `${safeOrigText}\n\n✅ <b>Approved & published to website!</b>`,
         parse_mode: "HTML",
       });
       return new Response("OK", { status: 200 });
@@ -129,7 +201,7 @@ serve(async (req) => {
       await tgCall(botToken, "editMessageText", {
         chat_id: chatId,
         message_id: messageId,
-        text: `${cb.message.text}\n\n❌ <b>Rejected</b>`,
+        text: `${safeOrigText}\n\n❌ <b>Rejected</b>`,
         parse_mode: "HTML",
       });
       return new Response("OK", { status: 200 });
@@ -143,7 +215,7 @@ serve(async (req) => {
       await tgCall(botToken, "editMessageText", {
         chat_id: chatId,
         message_id: messageId,
-        text: `${cb.message.text}\n\n✅ <b>Marked as Done!</b>`,
+        text: `${safeOrigText}\n\n✅ <b>Marked as Done!</b>`,
         parse_mode: "HTML",
       });
       return new Response("OK", { status: 200 });
@@ -156,7 +228,7 @@ serve(async (req) => {
       await tgCall(botToken, "editMessageText", {
         chat_id: chatId,
         message_id: messageId,
-        text: `${cb.message.text}\n\n✅ <b>Marked as Done!</b>`,
+        text: `${safeOrigText}\n\n✅ <b>Marked as Done!</b>`,
         parse_mode: "HTML",
       });
       return new Response("OK", { status: 200 });
@@ -437,16 +509,33 @@ serve(async (req) => {
     return new Response("OK", { status: 200 });
   }
 
-  // Command: /today
+  // Command: /today (Kenya time EAT = UTC+03:00)
   if (text === "/today") {
-    const { count: newBookings } = await supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "new");
-    const { count: newRequests } = await supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "new");
-    const { count: pendingReviews } = await supabase.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending");
+    const eatNow = new Date(Date.now() + 3 * 3600 * 1000);
+    const eatStartUtcMs = Date.UTC(eatNow.getUTCFullYear(), eatNow.getUTCMonth(), eatNow.getUTCDate()) - 3 * 3600 * 1000;
+    const eatStartIso = new Date(eatStartUtcMs).toISOString();
 
-    const summary = `📊 <b>Today's Shop Summary</b>\n\n` +
-      `📅 <b>New Bookings:</b> ${newBookings || 0}\n` +
-      `🎬 <b>New Requests:</b> ${newRequests || 0}\n` +
-      `⭐ <b>Pending Reviews:</b> ${pendingReviews || 0}`;
+    const [
+      { count: todayBk }, { count: todayReq }, { count: todayRv },
+      { count: newBookings }, { count: newRequests }, { count: pendingReviews },
+    ] = await Promise.all([
+      supabase.from("bookings").select("id", { count: "exact", head: true }).gte("created_at", eatStartIso),
+      supabase.from("requests").select("id", { count: "exact", head: true }).gte("created_at", eatStartIso),
+      supabase.from("reviews").select("id", { count: "exact", head: true }).gte("created_at", eatStartIso),
+      supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "new"),
+      supabase.from("requests").select("id", { count: "exact", head: true }).eq("status", "new"),
+      supabase.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    ]);
+
+    const summary = `📊 <b>Today's Shop Summary (Kenya Time)</b>\n\n` +
+      `<b>Submitted Today:</b>\n` +
+      `• 📅 Bookings: ${todayBk || 0}\n` +
+      `• 🎬 Requests: ${todayReq || 0}\n` +
+      `• ⭐ Reviews: ${todayRv || 0}\n\n` +
+      `<b>Open Queue (Needs Action):</b>\n` +
+      `• 📅 Unhandled Bookings: ${newBookings || 0}\n` +
+      `• 🎬 Unhandled Requests: ${newRequests || 0}\n` +
+      `• ⭐ Pending Reviews: ${pendingReviews || 0}`;
 
     await tgCall(botToken, "sendMessage", { chat_id: chatId, text: summary, parse_mode: "HTML" });
     return new Response("OK", { status: 200 });
@@ -485,43 +574,10 @@ serve(async (req) => {
     return new Response("OK", { status: 200 });
   }
 
-  // Command: /list
-  if (text === "/list") {
-    const { data: items } = await supabase
-      .from("catalog")
-      .select("id, title, category, sub, trending, active, created_at")
-      .eq("active", true)
-      .order("created_at", { ascending: false })
-      .limit(10);
-
-    if (!items || items.length === 0) {
-      await tgCall(botToken, "sendMessage", {
-        chat_id: chatId,
-        text: "🎬 Catalog is empty. Send a photo with a caption to add your first title!",
-      });
-      return new Response("OK", { status: 200 });
-    }
-
-    for (const item of items) {
-      const itemMsg = `🎬 <b>${escapeHtml(item.title)}</b>\n` +
-        `Category: ${escapeHtml(item.category)}${item.sub ? " (" + escapeHtml(item.sub) + ")" : ""}\n` +
-        `Trending: ${item.trending ? "Yes ⭐" : "No"}`;
-
-      await tgCall(botToken, "sendMessage", {
-        chat_id: chatId,
-        text: itemMsg,
-        parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [
-            [
-              { text: "✏️ Edit", callback_data: `cat:edit:${item.id}` },
-              { text: "⚡ Toggle Trending", callback_data: `cat:trend:${item.id}` },
-              { text: "🗑 Remove", callback_data: `cat:rem:${item.id}` },
-            ],
-          ],
-        },
-      });
-    }
+  // Command: /list or /list <search>
+  if (text === "/list" || text.startsWith("/list ")) {
+    const query = text.slice(5).trim();
+    await sendCatalogPage(botToken, supabase, chatId, 0, query);
     return new Response("OK", { status: 200 });
   }
 
@@ -548,10 +604,19 @@ serve(async (req) => {
         return new Response("OK", { status: 200 });
       }
       const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${fileInfo.result.file_path}`;
-      const imgBlob = await (await fetch(downloadUrl)).blob();
-      const fileName = `${Date.now()}-edit-${catId.slice(0, 8)}.jpg`;
-      const { error: upErr } = await supabase.storage.from("posters").upload(fileName, imgBlob, {
-        contentType: "image/jpeg",
+      const imgBytes = new Uint8Array(await (await fetch(downloadUrl)).arrayBuffer());
+      if (imgBytes.length > 5 * 1024 * 1024) {
+        await tgCall(botToken, "sendMessage", { chat_id: chatId, text: "⚠️ Poster exceeds the 5 MB limit." });
+        return new Response("OK", { status: 200 });
+      }
+      const detected = detectImageMime(imgBytes);
+      if (!detected) {
+        await tgCall(botToken, "sendMessage", { chat_id: chatId, text: "⚠️ Only JPG, PNG, or WebP images are allowed." });
+        return new Response("OK", { status: 200 });
+      }
+      const fileName = `${Date.now()}-edit-${catId.slice(0, 8)}.${detected.ext}`;
+      const { error: upErr } = await supabase.storage.from("posters").upload(fileName, imgBytes, {
+        contentType: detected.mime,
         upsert: true,
       });
       if (upErr) {
@@ -591,7 +656,16 @@ serve(async (req) => {
       }
       updates.title = clean;
     } else if (field === "subtitle") {
-      updates.subtitle = text.toLowerCase() === "none" ? null : text.slice(0, 150).trim();
+      const nextSub = text.toLowerCase() === "none" ? null : text.slice(0, 150).trim();
+      if (nextSub && FORBIDDEN_SUBTITLE_RE.test(nextSub)) {
+        await tgCall(botToken, "sendMessage", {
+          chat_id: chatId,
+          text: "⚠️ Subtitle cannot include quality/source labels (CAM, HDCAM, TS, HDRip, WEBRip, HD). Send year, runtime, or Season/Episode instead (or <code>none</code>).",
+          parse_mode: "HTML",
+        });
+        return new Response("OK", { status: 200 });
+      }
+      updates.subtitle = nextSub;
     } else if (field === "genres") {
       const gList = normalizeGenres(text);
       if (!gList.length) {
@@ -653,10 +727,27 @@ serve(async (req) => {
       return new Response("OK", { status: 200 });
     }
 
-    const title = parts[0];
+    const title = parts[0].slice(0, 200);
     const genres = normalizeGenres(parts[1]);
-    const description = parts[2];
-    const subtitle = parts[3] || "";
+    const description = parts[2].slice(0, 2000);
+    const subtitle = (parts[3] || "").slice(0, 150);
+
+    if (!genres.length) {
+      await tgCall(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: `⚠️ <b>No valid genres recognized in "${escapeHtml(parts[1])}".</b>\nAllowed genres: ${escapeHtml(CANONICAL_GENRES.join(", "))}`,
+        parse_mode: "HTML",
+      });
+      return new Response("OK", { status: 200 });
+    }
+    if (subtitle && FORBIDDEN_SUBTITLE_RE.test(subtitle)) {
+      await tgCall(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: "⚠️ <b>Subtitle cannot include quality/source labels</b> (CAM, HDCAM, TS, HDRip, WEBRip, HD). Use year, runtime, or Season/Episode instead.",
+        parse_mode: "HTML",
+      });
+      return new Response("OK", { status: 200 });
+    }
 
     // Highest resolution photo is last element
     const highestPhoto = msg.photo[msg.photo.length - 1];
@@ -667,15 +758,24 @@ serve(async (req) => {
       return new Response("OK", { status: 200 });
     }
 
-    // Download image bytes from Telegram
+    // Download image bytes from Telegram & verify size/type
     const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${fileInfo.result.file_path}`;
     const imgResponse = await fetch(downloadUrl);
-    const imgBlob = await imgResponse.blob();
+    const imgBytes = new Uint8Array(await imgResponse.arrayBuffer());
+    if (imgBytes.length > 5 * 1024 * 1024) {
+      await tgCall(botToken, "sendMessage", { chat_id: chatId, text: "⚠️ Poster image exceeds the 5 MB limit." });
+      return new Response("OK", { status: 200 });
+    }
+    const detected = detectImageMime(imgBytes);
+    if (!detected) {
+      await tgCall(botToken, "sendMessage", { chat_id: chatId, text: "⚠️ Only JPG, PNG, or WebP poster images are allowed." });
+      return new Response("OK", { status: 200 });
+    }
 
     // Upload to posters storage bucket
-    const fileName = `${Date.now()}-${title.toLowerCase().replace(/[^a-z0-9]/g, "-")}.jpg`;
-    const { error: uploadError } = await supabase.storage.from("posters").upload(fileName, imgBlob, {
-      contentType: "image/jpeg",
+    const fileName = `${Date.now()}-${title.toLowerCase().replace(/[^a-z0-9]/g, "-").slice(0, 40)}.${detected.ext}`;
+    const { error: uploadError } = await supabase.storage.from("posters").upload(fileName, imgBytes, {
+      contentType: detected.mime,
       upsert: true,
     });
 

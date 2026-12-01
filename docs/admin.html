@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#05030f;--panel:#0d0722;--card:#140c34;--line:#2e1f63;--text:#f4f0ff;--mut:#a495e4;--pink:#ff3d9a;--yel:#ffd23f;--cyan:#2ee6ff;--grn:#39ff88;--pur:#8b5cff;--red:#ff4455;--rad:14px}
+:root{--bg:#05030f;--panel:#0d0722;--card:#140c34;--line:#2e1f63;--text:#f4f0ff;--mut:#cfc4ff;--pink:#ff3d9a;--yel:#ffd23f;--cyan:#2ee6ff;--grn:#39ff88;--pur:#8b5cff;--red:#ff4455;--rad:14px}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:400 15px/1.5 Outfit,sans-serif;min-height:100vh}
 #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
@@ -177,6 +177,17 @@ form.grid{display:grid;gap:12px}
 .modal-box h3{margin:0 0 16px;font:400 20px Bungee;color:var(--yel)}
 .modal-close{position:absolute;top:14px;right:14px;background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer}
 body:not(.is-owner) .owner-only{display:none!important}
+body:not(.is-primary-owner) .primary-owner-only{display:none!important}
+
+/* password eye toggle */
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-right:44px}
+.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;width:32px;height:32px;border-radius:8px;display:inline-grid;place-items:center;padding:0;transition:color .15s,background .15s}
+.pw-eye:hover{color:#fff;background:#ffffff14}
+.pw-eye:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.pw-eye svg{width:18px;height:18px;pointer-events:none}
+.badge.delegated{background:linear-gradient(90deg,#ffd23f,#ff8a00);color:#111;font-size:11px;padding:3px 9px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -191,7 +202,7 @@ body:not(.is-owner) .owner-only{display:none!important}
     <div class="errmsg" id="logMsg"></div>
     <form id="logF" autocomplete="off" class="grid">
       <label>Username <input type="text" id="logU" placeholder="Enter your username" autocomplete="off" required autofocus></label>
-      <label>Password <input type="password" id="logP" placeholder="••••••••" autocomplete="new-password" required></label>
+      <label>Password <div class="pw-wrap"><input type="password" id="logP" placeholder="••••••••" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"></button></div></label>
       <button class="btn cyan" type="submit" style="width:100%;padding:13px;margin-top:4px">Log In</button>
     </form>
   </div>
@@ -200,7 +211,7 @@ body:not(.is-owner) .owner-only{display:none!important}
 <!-- EDIT CATALOG MODAL -->
 <div class="overlay" id="editCatOverlay">
   <div class="modal-box" style="max-width:620px;max-height:92vh;overflow-y:auto">
-    <button class="modal-close" onclick="closeEditCat()">✕</button>
+    <button class="modal-close" type="button" onclick="closeEditCat()" aria-label="Close">✕</button>
     <h3>✏️ Edit Catalog Title</h3>
     <form id="editCatF" class="grid">
       <input type="hidden" id="ecId">
@@ -223,7 +234,7 @@ body:not(.is-owner) .owner-only{display:none!important}
           </select>
         </label>
       </div>
-      <label>Subtitle / Season / Quality <input type="text" id="ecSubtitle" placeholder="e.g. Season 2 Episode 1, HD, CAM"></label>
+      <label>Subtitle / Year / Season <input type="text" id="ecSubtitle" placeholder="e.g. 2026 · 109 min, or Season 2 Episode 1"></label>
       <div>
         <div style="font-weight:600;font-size:14px;margin-bottom:5px">Genres * <small style="color:var(--mut);font-weight:400">(select one or more)</small></div>
         <div class="gen-grid" id="ecGenBox"></div>
@@ -233,8 +244,8 @@ body:not(.is-owner) .owner-only{display:none!important}
         <label>New Poster Image URL (optional)
           <input type="url" id="ecImgUrl" placeholder="Leave blank to keep current poster">
         </label>
-        <label>Or Upload New Poster File (optional)
-          <input type="file" id="ecImgFile" accept="image/*" style="padding:7px">
+        <label>Or Upload New Poster File (JPG, PNG, WebP)
+          <input type="file" id="ecImgFile" accept="image/jpeg,image/png,image/webp" style="padding:7px">
         </label>
       </div>
       <div style="display:flex;gap:18px;flex-wrap:wrap">
@@ -250,25 +261,49 @@ body:not(.is-owner) .owner-only{display:none!important}
   </div>
 </div>
 
-<!-- ADD ADMIN MODAL (Owner only) -->
+<!-- ADD ADMIN MODAL (Owner / Delegated) -->
 <div class="overlay" id="addAdminOverlay">
   <div class="modal-box">
-    <button class="modal-close" onclick="closeAddAdmin()">✕</button>
+    <button class="modal-close" type="button" onclick="closeAddAdmin()" aria-label="Close">✕</button>
     <h3>➕ Add New Admin</h3>
     <form id="addAdminF" class="grid">
       <label>Display Name <input type="text" id="aaName" placeholder="e.g. Front Desk, Cashier" required></label>
-      <label>Username <input type="text" id="aaUser" placeholder="e.g. staff3" required minlength="3"></label>
+      <label>Username <input type="text" id="aaUser" placeholder="e.g. staff3" required minlength="3" maxlength="40"></label>
       <label>Role
         <select id="aaRole">
           <option value="Staff">Staff</option>
           <option value="Operator">Operator</option>
           <option value="Manager">Manager</option>
-          <option value="Owner">Owner</option>
+          <option value="Owner" class="primary-owner-only">Owner</option>
         </select>
       </label>
-      <label>Password (min 12 characters) <input type="password" id="aaPass" required minlength="12"></label>
+      <label>Password (min 12 characters) <div class="pw-wrap"><input type="password" id="aaPass" required minlength="12"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"></button></div></label>
       <div class="errmsg" id="aaMsg"></div>
       <button class="btn grn" type="submit">Create Admin Account</button>
+    </form>
+  </div>
+</div>
+
+<!-- RESET STAFF PASSWORD MODAL -->
+<div class="overlay" id="resetPwdOverlay">
+  <div class="modal-box">
+    <button class="modal-close" type="button" onclick="closeResetPwd()" aria-label="Close">✕</button>
+    <h3>🔑 Reset Staff Password</h3>
+    <p id="rpTargetLabel" style="color:var(--mut);font-size:14px;margin-bottom:12px"></p>
+    <form id="resetPwdF" class="grid">
+      <input type="hidden" id="rpId">
+      <label>Temporary Password (min 12 characters)
+        <div class="pw-wrap">
+          <input type="password" id="rpPass" required minlength="12" autocomplete="new-password" placeholder="Enter 12+ character password">
+          <button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"></button>
+        </div>
+      </label>
+      <small style="color:var(--mut);font-size:13px">They will be required to choose their own password on next login.</small>
+      <div class="errmsg" id="rpMsg"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn alt" type="button" onclick="closeResetPwd()">Cancel</button>
+        <button class="btn cyan" type="submit">🔑 Reset Password</button>
+      </div>
     </form>
   </div>
 </div>
@@ -312,7 +347,7 @@ body:not(.is-owner) .owner-only{display:none!important}
       <div class="card owner-only">
         <h2>⚡ Quick Bot Message</h2>
         <form id="quickBotF" class="grid">
-          <textarea id="qBotMsg" placeholder="Type an announcement or alert..."></textarea>
+          <textarea id="qBotMsg" aria-label="Announcement message" placeholder="Type an announcement or alert..."></textarea>
           <button class="btn cyan" type="submit">📢 Send via Telegram Bot</button>
         </form>
       </div>
@@ -361,8 +396,8 @@ body:not(.is-owner) .owner-only{display:none!important}
     <div class="card">
       <h2><span>Catalog (<span id="catTotal">0</span>)</span>
         <div style="display:flex;gap:8px;align-items:center">
-          <input type="text" id="catQ" placeholder="Search..." style="width:180px;padding:6px 10px;font-size:13px">
-          <button class="btn alt sm" onclick="loadCatalog()">🔄</button>
+          <input type="text" id="catQ" aria-label="Search catalog" placeholder="Search..." style="width:180px;padding:6px 10px;font-size:13px">
+          <button class="btn alt sm" onclick="loadCatalog()" aria-label="Refresh catalog">🔄</button>
         </div>
       </h2>
       <div class="cat-grid" id="catList"><div style="color:var(--mut)">Loading...</div></div>
@@ -395,20 +430,24 @@ body:not(.is-owner) .owner-only{display:none!important}
               </select>
             </label>
           </div>
-          <label>Subtitle / Season / Quality <input type="text" id="cSubtitle" placeholder="e.g. Season 2 Episode 1, HD, CAM"></label>
-          <div id="cSeriesHint" style="display:none;font-size:12px;color:var(--yel);background:#ffd23f18;border:1px solid #ffd23f55;padding:7px 10px;border-radius:8px;cursor:pointer">
+          <label>Subtitle / Year / Season <input type="text" id="cSubtitle" placeholder="e.g. 2026 · 109 min, or Season 2 Episode 1"></label>
+          <div id="cSeriesHint" style="display:none;font-size:13px;color:var(--yel);background:#ffd23f18;border:1px solid #ffd23f55;padding:7px 10px;border-radius:8px;cursor:pointer">
             💡 Subtitle mentions Season/Episode — tap here to set Category to <b>Series</b>
           </div>
           <div>
             <div style="font-weight:600;font-size:14px;margin-bottom:5px">Genres * <small style="color:var(--mut);font-weight:400">(select one or more)</small></div>
             <div class="gen-grid" id="cGenBox"></div>
           </div>
-          <label>Poster Image URL * <input type="url" id="cImg" placeholder="https://..." required></label>
+          <div class="g2">
+            <label>Poster Image URL (https://) <input type="url" id="cImg" placeholder="https://..."></label>
+            <label>Or Upload Poster File (JPG, PNG, WebP) <input type="file" id="cImgFile" accept="image/jpeg,image/png,image/webp" style="padding:7px"></label>
+          </div>
           <label>Description <textarea id="cDesc" placeholder="Short synopsis..."></textarea></label>
           <div style="display:flex;gap:16px;flex-wrap:wrap">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="cTrend" style="width:auto"> 🔥 Mark Trending</label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="cTg" checked style="width:auto"> 📢 Post to Telegram</label>
+            <label class="owner-only" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="cTg" checked style="width:auto"> 📢 Post to Telegram</label>
           </div>
+          <div class="errmsg" id="addCatMsg"></div>
           <button class="btn cyan" type="submit">🚀 Publish Title</button>
         </form>
       </div>
@@ -471,7 +510,7 @@ body:not(.is-owner) .owner-only{display:none!important}
               <button>Call/WhatsApp us on +254 751 116 241</button>
             </div>
             <div class="chat-footer">
-              <textarea id="replyText" placeholder="Type your reply... (Enter to send, Shift+Enter for new line)" rows="1"></textarea>
+              <textarea id="replyText" aria-label="Type your reply" placeholder="Type your reply... (Enter to send, Shift+Enter for new line)" rows="1"></textarea>
               <button class="btn cyan" id="btnReply" onclick="sendReply()" style="white-space:nowrap">Send ▶</button>
             </div>
           </div>
@@ -511,9 +550,9 @@ body:not(.is-owner) .owner-only{display:none!important}
       <div class="card">
         <h2>🔒 Change Password</h2>
         <form id="pwdF" class="grid">
-          <label>Current Password <input type="password" id="curP" autocomplete="current-password" required></label>
-          <label>New Password (12+ chars) <input type="password" id="newP" minlength="12" autocomplete="new-password" required></label>
-          <label>Confirm New Password (12+ chars) <input type="password" id="confP" minlength="12" autocomplete="new-password" required></label>
+          <label>Current Password <div class="pw-wrap"><input type="password" id="curP" autocomplete="current-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"></button></div></label>
+          <label>New Password (12+ chars) <div class="pw-wrap"><input type="password" id="newP" minlength="12" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"></button></div></label>
+          <label>Confirm New Password (12+ chars) <div class="pw-wrap"><input type="password" id="confP" minlength="12" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" title="Show password"></button></div></label>
           <div class="errmsg" id="pwdMsg"></div>
           <button class="btn cyan" type="submit">Update Password</button>
         </form>
@@ -540,6 +579,66 @@ const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = String(x ?? ""); return e; };
 const emptyRow = (box, cols, text) => { const tr = mk("tr"), td = mk("td", "", text); td.colSpan = cols; td.style.cssText = "text-align:center;color:var(--mut)"; tr.appendChild(td); box.appendChild(tr); };
+const FORBIDDEN_SUBTITLE_RE = /\b(cam|hdcam|camrip|ts|hdts|telesync|tc|telecine|hdrip|webrip|web-dl|webdl|bluray|blu-ray|brrip|bdrip|dvdrip|dvdscr|screener|xvid|x264|x265|hevc|1080p|720p|2160p|480p|hd)\b/i;
+const EAT_DATE_OPTS = { timeZone: "Africa/Nairobi", year: "numeric", month: "short", day: "numeric" };
+const EAT_DATETIME_OPTS = { timeZone: "Africa/Nairobi", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+const fmtEatDate = iso => { try { return new Date(iso).toLocaleDateString("en-KE", EAT_DATE_OPTS); } catch { return ""; } };
+const fmtEatDateTime = iso => { try { return new Date(iso).toLocaleString("en-KE", EAT_DATETIME_OPTS); } catch { return ""; } };
+
+// Accessible SVG eye icon builder (DOM createElementNS only)
+function makeEyeSvg(slashed) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const p1 = document.createElementNS(ns, "path");
+  p1.setAttribute("d", "M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z");
+  const c1 = document.createElementNS(ns, "circle");
+  c1.setAttribute("cx", "12"); c1.setAttribute("cy", "12"); c1.setAttribute("r", "3");
+  svg.append(p1, c1);
+  if (slashed) {
+    const ln = document.createElementNS(ns, "line");
+    ln.setAttribute("x1", "3"); ln.setAttribute("y1", "3"); ln.setAttribute("x2", "21"); ln.setAttribute("y2", "21");
+    svg.appendChild(ln);
+  }
+  return svg;
+}
+
+function setPwEyeState(btn, inp, visible) {
+  inp.type = visible ? "text" : "password";
+  btn.setAttribute("aria-pressed", visible ? "true" : "false");
+  btn.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+  btn.title = visible ? "Hide password" : "Show password";
+  btn.replaceChildren(makeEyeSvg(visible));
+}
+
+function initPasswordEyeToggles() {
+  $$(".pw-wrap").forEach(wrap => {
+    const inp = wrap.querySelector("input");
+    const btn = wrap.querySelector(".pw-eye");
+    if (!inp || !btn || btn._wired) return;
+    btn._wired = true;
+    setPwEyeState(btn, inp, false);
+    btn.addEventListener("click", () => {
+      setPwEyeState(btn, inp, inp.type === "password");
+      inp.focus();
+    });
+  });
+}
+
+function resetAllPasswordVisibility() {
+  $$(".pw-wrap").forEach(wrap => {
+    const inp = wrap.querySelector("input");
+    const btn = wrap.querySelector(".pw-eye");
+    if (inp && btn) setPwEyeState(btn, inp, false);
+  });
+}
+initPasswordEyeToggles();
 
 function toast(msg, err = false) {
   const t = $("#toast");
@@ -550,11 +649,18 @@ function toast(msg, err = false) {
   t._timer = setTimeout(() => t.style.display = "none", 3400);
 }
 
+async function fetchWithTimeout(url, opts = {}, ms = 10000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+  finally { clearTimeout(tid); }
+}
+
 async function api(path, method = "GET", body = null) {
   const h = { "Content-Type": "application/json" };
   if (TOKEN) h["Authorization"] = "Bearer " + TOKEN;
   try {
-    const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : null });
+    const r = await fetchWithTimeout(API + path, { method, headers: h, body: body ? JSON.stringify(body) : null }, 12000);
     if (r.status === 401 || r.status === 403) {
       const d = await r.json();
       if (r.status === 401) { logout(); return null; }
@@ -568,7 +674,7 @@ async function api(path, method = "GET", body = null) {
       return null;
     }
     return await r.json();
-  } catch { toast("Network error", true); return null; }
+  } catch { toast("Network error or request timed out", true); return null; }
 }
 
 function enforcePasswordChangeUI() {
@@ -583,21 +689,32 @@ function enforcePasswordChangeUI() {
   }
 }
 
+function hasFullPrivileges() {
+  return ME?.role === "Owner" || Boolean(ME?.delegated_owner);
+}
+
+function applyRoleUI() {
+  if (!ME) return;
+  const primaryOwner = ME.role === "Owner";
+  const fullAccess = hasFullPrivileges();
+  $("#uName").textContent = ME.display_name || ME.username;
+  $("#uUser").textContent = "@" + ME.username;
+  $("#uRole").textContent = (ME.role || "Staff") + (!primaryOwner && ME.delegated_owner ? " · 👑 Full Access" : "");
+  document.body.classList.toggle("is-owner", fullAccess);
+  document.body.classList.toggle("is-primary-owner", primaryOwner);
+  if ($("#btnAddAdmin")) $("#btnAddAdmin").style.display = fullAccess ? "flex" : "none";
+  if ($("#btnForceLogoutAll")) $("#btnForceLogoutAll").style.display = fullAccess ? "flex" : "none";
+}
+
 // ── AUTH ──────────────────────────────────────────────────────────────────
 function checkAuth() {
+  resetAllPasswordVisibility();
   if (TOKEN && ME) {
     $("#login-modal").style.display = "none";
     $("#app").style.display = "block";
-    $("#uName").textContent = ME.display_name || ME.username;
-    $("#uUser").textContent = "@" + ME.username;
-    $("#uRole").textContent = ME.role || "Staff";
     if ($("#profName")) { $("#profName").value = ME.display_name || ""; }
     if ($("#profUser")) { $("#profUser").value = ME.username || ""; }
-    // Show owner-only controls
-    const isOwner = ME.role === "Owner";
-    document.body.classList.toggle("is-owner", isOwner);
-    if ($("#btnAddAdmin")) $("#btnAddAdmin").style.display = isOwner ? "flex" : "none";
-    if ($("#btnForceLogoutAll")) $("#btnForceLogoutAll").style.display = isOwner ? "flex" : "none";
+    applyRoleUI();
     if (ME.must_change_password) {
       enforcePasswordChangeUI();
     } else {
@@ -607,7 +724,7 @@ function checkAuth() {
     }
   } else {
     stopPolling();
-    document.body.classList.remove("is-owner");
+    document.body.classList.remove("is-owner", "is-primary-owner");
     $("#login-modal").style.display = "grid";
     $("#app").style.display = "none";
     if ($("#logU")) { $("#logU").value = ""; $("#logP").value = ""; $("#logMsg").textContent = ""; }
@@ -616,12 +733,15 @@ function checkAuth() {
 
 $("#logF").addEventListener("submit", async e => {
   e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn.disabled) return;
+  btn.disabled = true;
   $("#logMsg").textContent = "Signing in...";
   try {
-    const r = await fetch(API + "/login", {
+    const r = await fetchWithTimeout(API + "/login", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: $("#logU").value.trim(), password: $("#logP").value })
-    });
+    }, 12000);
     const d = await r.json();
     if (d.ok) {
       TOKEN = d.token; ME = d.admin;
@@ -630,7 +750,8 @@ $("#logF").addEventListener("submit", async e => {
       $("#logP").value = "";
       checkAuth();
     } else { $("#logMsg").textContent = d.error || "Login failed"; }
-  } catch { $("#logMsg").textContent = "Network error"; }
+  } catch { $("#logMsg").textContent = "Network error or timeout"; }
+  finally { btn.disabled = false; }
 });
 
 function logout() {
@@ -670,6 +791,21 @@ function initDashboard() { loadStats(); loadAdminsOverview(); }
 async function loadStats() {
   const r = await api("/stats");
   if (!r?.ok) return;
+  if (r.me && ME) {
+    const prevDelegated = Boolean(ME.delegated_owner);
+    const nextDelegated = Boolean(r.me.delegated_owner);
+    const roleChanged = ME.role !== r.me.role || prevDelegated !== nextDelegated;
+    ME = { ...ME, ...r.me };
+    localStorage.setItem("astro_admin_user", JSON.stringify(ME));
+    if (roleChanged) {
+      applyRoleUI();
+      if (ME.role !== "Owner") {
+        toast(nextDelegated ? "👑 Full Owner privileges granted to your account!" : "↩ Privileges reverted to standard staff access.");
+      }
+      if ($("#tab-team")?.style.display !== "none") loadAdmins();
+      loadAdminsOverview();
+    }
+  }
   const s = r.stats;
   $("#sCat").textContent = s.catalog;
   $("#sBkP").textContent = s.bookingsPending; $("#sBkT").textContent = s.bookingsTotal;
@@ -701,15 +837,19 @@ async function loadAdminsOverview() {
   r.data.forEach(a => {
     const isOnline = a.last_seen && (Date.now() - new Date(a.last_seen).getTime()) < 5 * 60 * 1000;
     const d = mk("div");
-    d.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-radius:10px;border:1px solid var(--line)";
+    d.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-radius:10px;border:1px solid var(--line);flex-wrap:wrap";
     const dot = mk("span", "online-dot" + (isOnline ? " online" : ""));
     const nm = mk("span", "", a.display_name);
     nm.style.fontWeight = "600";
     const us = mk("span", "", "@" + a.username);
-    us.style.cssText = "color:var(--mut);font-size:12px";
+    us.style.cssText = "color:var(--mut);font-size:13px";
+    d.append(dot, nm, us);
+    if (a.delegated_owner && a.role !== "Owner") {
+      d.appendChild(mk("span", "badge delegated", "👑 Full Access"));
+    }
     const tg = mk("span", "tag " + (a.blocked ? "blocked" : "confirmed"), a.blocked ? "🔴 Blocked" : a.role);
     tg.style.marginLeft = "auto";
-    d.append(dot, nm, us, tg);
+    d.appendChild(tg);
     box.appendChild(d);
   });
 }
@@ -787,7 +927,7 @@ async function loadRequests() {
   if (!r.data.length) { emptyRow(box, 7, "No requests yet."); return; }
   r.data.forEach(b => {
     const tr = mk("tr");
-    const d = new Date(b.created_at).toLocaleDateString();
+    const d = fmtEatDate(b.created_at);
     const phone = b.phone?.replace(/[^0-9]/g,"") || "";
     const wa = phone ? `https://wa.me/${phone.startsWith("0")?"254"+phone.slice(1):phone}?text=${encodeURIComponent(`Hi ${b.name}, your requested title "${b.title}" is ready at Astro World Cyber!`)}` : "";
     const isDone = b.status === "completed" || b.status === "done";
@@ -852,7 +992,7 @@ async function loadReviews() {
     const isLive = st === "approved";
     const label = isLive ? "Live" : st === "rejected" ? "Rejected" : "Pending";
 
-    const tdDate = mk("td", "", new Date(rv.created_at).toLocaleDateString());
+    const tdDate = mk("td", "", fmtEatDate(rv.created_at));
     const tdName = mk("td"); tdName.appendChild(mk("b", "", rv.name));
     const tdStars = mk("td", "", stars); tdStars.style.cssText = "color:var(--yel);letter-spacing:2px";
     const tdBody = mk("td", "", rv.body); tdBody.style.cssText = "color:var(--mut);max-width:280px";
@@ -889,13 +1029,14 @@ function renderCatalog(items) {
   items.forEach(c => {
     const el = mk("div", "cat-item");
     const thumb = mk("div", "cat-thumb");
+    const noImg = mk("div", "", "No image");
+    noImg.style.cssText = "padding:40px 0;text-align:center;color:var(--mut)";
     if (c.img) {
       const img = mk("img");
       img.src = c.img; img.alt = c.title || ""; img.loading = "lazy";
+      img.addEventListener("error", () => { img.remove(); thumb.prepend(noImg); });
       thumb.appendChild(img);
     } else {
-      const noImg = mk("div", "", "No image");
-      noImg.style.cssText = "padding:40px 0;text-align:center;color:var(--mut)";
       thumb.appendChild(noImg);
     }
     if (c.trending) {
@@ -985,20 +1126,78 @@ $("#cSeriesHint").addEventListener("click", () => {
 
 $("#addCatF").addEventListener("submit", async e => {
   e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn.disabled) return;
+  $("#addCatMsg").textContent = "";
   const cat = $("#cCat").value;
   const sub = cat === "animation" ? $("#cSubCat").value : null;
+  const subtitleVal = $("#cSubtitle").value.trim();
   const genres = [...$$("#cGenBox input:checked")].map(x => x.value);
-  if (!cat) { toast("Please choose a Category", true); return; }
-  if (cat === "animation" && !sub) { toast("Please choose an Animation Sub-Category", true); return; }
-  if (!genres.length) { toast("Please select at least one Genre", true); return; }
+  if (!cat) { $("#addCatMsg").textContent = "Please choose a Category"; toast("Please choose a Category", true); return; }
+  if (cat === "animation" && !sub) { $("#addCatMsg").textContent = "Please choose an Animation Sub-Category"; toast("Please choose an Animation Sub-Category", true); return; }
+  if (subtitleVal && FORBIDDEN_SUBTITLE_RE.test(subtitleVal)) {
+    const msg = "Subtitle cannot include quality/source labels (CAM, HDCAM, TS, HDRip, WEBRip, HD). Use year, runtime, or Season/Episode instead.";
+    $("#addCatMsg").textContent = msg;
+    toast(msg, true);
+    return;
+  }
+  if (!genres.length) { $("#addCatMsg").textContent = "Please select at least one Genre"; toast("Please select at least one Genre", true); return; }
+
+  const file = $("#cImgFile").files?.[0];
+  const imgUrl = $("#cImg").value.trim();
+  if (!file && !imgUrl) {
+    const msg = "Provide a Poster Image URL (https://) or upload a Poster File";
+    $("#addCatMsg").textContent = msg;
+    toast(msg, true);
+    return;
+  }
+
+  const payload = {
+    title: $("#cTitle").value.trim(),
+    subtitle: subtitleVal,
+    category: cat,
+    sub,
+    genres,
+    description: $("#cDesc").value.trim(),
+    trending: $("#cTrend").checked,
+    announce_telegram: hasFullPrivileges() && $("#cTg").checked,
+  };
+
+  if (file) {
+    if (file.size > 5 * 1024 * 1024) {
+      $("#addCatMsg").textContent = "Poster file exceeds 5 MB limit";
+      return;
+    }
+    try {
+      payload.image_base64 = await readFileAsDataUrl(file);
+    } catch {
+      $("#addCatMsg").textContent = "Failed to read poster file";
+      return;
+    }
+  } else {
+    payload.image_url = imgUrl;
+  }
+
+  btn.disabled = true;
   toast("Publishing...");
-  const r = await api("/catalog","POST",{
-    title:$("#cTitle").value, subtitle:$("#cSubtitle").value, category:cat, sub,
-    genres, image_url:$("#cImg").value, description:$("#cDesc").value,
-    trending:$("#cTrend").checked, announce_telegram:$("#cTg").checked
-  });
-  if (r?.ok) { toast("Published!"); $("#addCatF").reset(); buildGenreCheckboxes("cGenBox"); syncCatSubUI(); checkSeriesSuggestion(); loadCatalog(); loadStats(); }
-  else toast(r?.error || "Failed", true);
+  try {
+    const r = await api("/catalog", "POST", payload);
+    if (r?.ok) {
+      toast("Published!");
+      $("#addCatF").reset();
+      $("#addCatMsg").textContent = "";
+      buildGenreCheckboxes("cGenBox");
+      syncCatSubUI();
+      checkSeriesSuggestion();
+      loadCatalog();
+      loadStats();
+    } else {
+      $("#addCatMsg").textContent = r?.error || "Failed to publish";
+      toast(r?.error || "Failed", true);
+    }
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 // Edit Catalog Modal logic
@@ -1016,7 +1215,7 @@ function openEditCat(item) {
   $("#ecCat").value = (item.category || "movies").toLowerCase();
   syncEditCatSubUI();
   if ($("#ecCat").value === "animation") {
-    $("#ecSubCat").value = (item.sub || "adult").toLowerCase();
+    $("#ecSubCat").value = (item.sub || "").toLowerCase();
   }
   $("#ecSubtitle").value = item.subtitle || "";
   buildGenreCheckboxes("ecGenBox", Array.isArray(item.genres) ? item.genres : []);
@@ -1046,19 +1245,26 @@ function readFileAsDataUrl(file) {
 
 $("#editCatF").addEventListener("submit", async e => {
   e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn.disabled) return;
   $("#ecMsg").textContent = "";
   const id = $("#ecId").value;
   const cat = $("#ecCat").value;
   const sub = cat === "animation" ? $("#ecSubCat").value : null;
+  const subtitleVal = $("#ecSubtitle").value.trim();
   const genres = [...$$("#ecGenBox input:checked")].map(x => x.value);
   if (!cat) { $("#ecMsg").textContent = "Please choose a Category"; return; }
   if (cat === "animation" && !sub) { $("#ecMsg").textContent = "Please choose an Animation Sub-Category"; return; }
+  if (subtitleVal && FORBIDDEN_SUBTITLE_RE.test(subtitleVal)) {
+    $("#ecMsg").textContent = "Subtitle cannot include quality/source labels (CAM, HDCAM, TS, HDRip, WEBRip, HD). Use year, runtime, or Season/Episode instead.";
+    return;
+  }
   if (!genres.length) { $("#ecMsg").textContent = "Please select at least one Genre"; return; }
 
   const payload = {
     id,
     title: $("#ecTitle").value.trim(),
-    subtitle: $("#ecSubtitle").value.trim(),
+    subtitle: subtitleVal,
     category: cat,
     sub,
     genres,
@@ -1084,16 +1290,21 @@ $("#editCatF").addEventListener("submit", async e => {
     payload.image_url = newUrl;
   }
 
+  btn.disabled = true;
   toast("Saving changes...");
-  const r = await api("/catalog", "PATCH", payload);
-  if (r?.ok) {
-    toast("Title updated!");
-    closeEditCat();
-    loadCatalog();
-    loadStats();
-  } else {
-    $("#ecMsg").textContent = r?.error || "Failed to save changes";
-    toast(r?.error || "Failed to save changes", true);
+  try {
+    const r = await api("/catalog", "PATCH", payload);
+    if (r?.ok) {
+      toast("Title updated!");
+      closeEditCat();
+      loadCatalog();
+      loadStats();
+    } else {
+      $("#ecMsg").textContent = r?.error || "Failed to save changes";
+      toast(r?.error || "Failed to save changes", true);
+    }
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -1378,37 +1589,58 @@ function startChatPoll() {
 }
 function stopChatPoll() { clearInterval(chatPollTimer); }
 
-// ── TEAM (ADMIN MANAGEMENT) ───────────────────────────────────────────────
+// ── TEAM (ADMIN MANAGEMENT & PRIVILEGE DELEGATION) ────────────────────────
 async function loadAdmins() {
   const r = await api("/admins");
   if (!r?.ok) return;
-  const isOwner = ME?.role === "Owner";
+  const primaryOwner = ME?.role === "Owner";
+  const fullAccess = hasFullPrivileges();
   const box = $("#adminList");
   box.replaceChildren();
   r.data.forEach(a => {
     const isOnline = a.last_seen && (Date.now() - new Date(a.last_seen).getTime()) < 5 * 60 * 1000;
     const isSelf = a.id === ME?.id;
+    const isTargetOwner = a.role === "Owner";
+    const isTargetDelegated = Boolean(a.delegated_owner);
     const row = mk("div", "admin-row" + (a.blocked ? " blocked-row" : ""));
     const dot = mk("span", "online-dot" + (isOnline ? " online" : ""));
     const info = mk("div", "admin-info");
     const nameLine = mk("div");
-    nameLine.style.fontWeight = "700";
-    nameLine.appendChild(document.createTextNode(a.display_name + " "));
+    nameLine.style.cssText = "font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap";
+    nameLine.appendChild(document.createTextNode(a.display_name));
     if (isSelf) {
       const youBadge = mk("span", "badge admin", "You");
-      youBadge.style.cssText = "font-size:10px;padding:2px 7px";
+      youBadge.style.cssText = "font-size:11px;padding:2px 7px";
       nameLine.appendChild(youBadge);
     }
+    if (isTargetOwner) {
+      nameLine.appendChild(mk("span", "badge owner", "👑 Primary Owner"));
+    } else if (isTargetDelegated) {
+      nameLine.appendChild(mk("span", "badge delegated", "👑 Full Access (Delegated)"));
+    }
     const roleLine = mk("div", "", `@${a.username} · ${a.role}`);
-    roleLine.style.cssText = "font-size:12px;color:var(--mut)";
+    roleLine.style.cssText = "font-size:13px;color:var(--mut)";
     info.append(nameLine, roleLine);
     if (a.last_seen) {
-      const seenLine = mk("div", "", "Last seen: " + new Date(a.last_seen).toLocaleString());
-      seenLine.style.cssText = "font-size:11px;color:var(--mut)";
+      const seenLine = mk("div", "", "Last seen (EAT): " + fmtEatDateTime(a.last_seen));
+      seenLine.style.cssText = "font-size:13px;color:var(--mut)";
       info.appendChild(seenLine);
     }
     const acts = mk("div", "admin-actions");
-    if (isOwner && !isSelf) {
+    // Primary Owner can grant or revert Full Access on any non-Owner staff account
+    if (primaryOwner && !isSelf && !isTargetOwner) {
+      const delBtn = mk(
+        "button",
+        isTargetDelegated ? "btn yel sm" : "btn alt sm",
+        isTargetDelegated ? "↩ Revert Privileges" : "👑 Grant Full Access"
+      );
+      if (!isTargetDelegated) delBtn.style.borderColor = "var(--yel)";
+      delBtn.addEventListener("click", () => window.toggleDelegate(a.id, a.display_name, !isTargetDelegated, a.role));
+      acts.appendChild(delBtn);
+    }
+    // Primary Owner can manage all others; Delegated admin can manage regular non-Owner, non-delegated staff only
+    const canManageTarget = !isSelf && (primaryOwner || (fullAccess && !isTargetOwner && !isTargetDelegated));
+    if (canManageTarget) {
       [
         ["reset-password", "btn cyan sm", "🔑 Reset Pwd"],
         [a.blocked ? "unblock" : "block", a.blocked ? "btn grn sm" : "btn yel sm", a.blocked ? "✅ Unblock" : "🔒 Block"],
@@ -1427,14 +1659,62 @@ async function loadAdmins() {
   loadAdminsOverview();
 }
 
+window.toggleDelegate = async (id, name, grant, baseRole) => {
+  const promptText = grant
+    ? `Grant full Owner privileges to ${name} (${baseRole}) while you are away?\n\n• They will be able to delete records/chats, send Telegram posts, and manage regular staff.\n• Your Primary Owner account stays protected, and you can revert their access anytime.`
+    : `Revert ${name}'s delegated privileges back to standard ${baseRole} permissions immediately?`;
+  if (!confirm(promptText)) return;
+  const r = await api("/admin/delegate", "POST", { id, delegated: grant });
+  if (r?.ok) {
+    toast(grant ? `👑 Granted full privileges to ${name}` : `↩ Reverted ${name} to ${baseRole}`);
+    loadAdmins();
+  } else {
+    toast(r?.error || "Failed to update privileges", true);
+  }
+};
+
+function openResetPwd(id, name) {
+  resetAllPasswordVisibility();
+  $("#rpId").value = id;
+  $("#rpPass").value = "";
+  $("#rpMsg").textContent = "";
+  $("#rpTargetLabel").textContent = `Set a temporary password for ${name}:`;
+  $("#resetPwdOverlay").style.display = "grid";
+  setTimeout(() => $("#rpPass")?.focus(), 40);
+}
+function closeResetPwd() {
+  $("#resetPwdOverlay").style.display = "none";
+  $("#resetPwdF").reset();
+  $("#rpMsg").textContent = "";
+  resetAllPasswordVisibility();
+}
+$("#resetPwdOverlay").addEventListener("click", e => { if (e.target === $("#resetPwdOverlay")) closeResetPwd(); });
+
+$("#resetPwdF").addEventListener("submit", async e => {
+  e.preventDefault();
+  const id = $("#rpId").value;
+  const pwd = $("#rpPass").value;
+  if (pwd.length < 12) { $("#rpMsg").textContent = "Password must be at least 12 characters"; return; }
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  $("#rpMsg").textContent = "Resetting...";
+  try {
+    const r = await api("/admin/reset-password", "POST", { id, new_password: pwd });
+    if (r?.ok) {
+      toast("Password reset! User must set a new password on next login.");
+      closeResetPwd();
+      loadAdmins();
+    } else {
+      $("#rpMsg").textContent = r?.error || "Failed to reset password";
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 window.adminAction = async (action, id, name) => {
   if (action === "reset-password") {
-    const pwd = prompt(`Enter a new temporary password (12+ characters) for ${name}:`);
-    if (!pwd) return;
-    if (pwd.length < 12) { toast("Password must be at least 12 characters", true); return; }
-    const r = await api("/admin/reset-password", "POST", { id, new_password: pwd });
-    if (r?.ok) { toast(`Password reset for ${name} (must change on next login)`); loadAdmins(); }
-    else toast(r?.error || "Failed", true);
+    openResetPwd(id, name);
     return;
   }
   const labels = { block:"Block", unblock:"Unblock", delete:"Delete", "force-logout":"Force Logout" };
@@ -1445,15 +1725,15 @@ window.adminAction = async (action, id, name) => {
 };
 
 window.forceLogoutAll = async () => {
-  if (!confirm("Force-logout all other admin accounts immediately?")) return;
+  if (!confirm("Force-logout all other staff accounts immediately?")) return;
   const r = await api("/admin/force-logout", "POST", { all: true });
-  if (r?.ok) { toast("All other admin sessions invalidated!"); loadAdmins(); }
+  if (r?.ok) { toast("All other sessions invalidated!"); loadAdmins(); }
   else toast(r?.error || "Failed", true);
 };
 
 // Add admin modal
-function openAddAdmin() { $("#addAdminOverlay").style.display = "grid"; }
-function closeAddAdmin() { $("#addAdminOverlay").style.display = "none"; $("#addAdminF").reset(); $("#aaMsg").textContent = ""; }
+function openAddAdmin() { resetAllPasswordVisibility(); $("#addAdminOverlay").style.display = "grid"; }
+function closeAddAdmin() { $("#addAdminOverlay").style.display = "none"; $("#addAdminF").reset(); $("#aaMsg").textContent = ""; resetAllPasswordVisibility(); }
 $("#addAdminOverlay").addEventListener("click", e => { if(e.target === $("#addAdminOverlay")) closeAddAdmin(); });
 
 $("#addAdminF").addEventListener("submit", async e => {
@@ -1494,7 +1774,7 @@ $("#pwdF").addEventListener("submit", async e => {
       ME.must_change_password = false;
       localStorage.setItem("astro_admin_user", JSON.stringify(ME));
     }
-    toast("Password updated!"); $("#pwdF").reset(); $("#pwdMsg").textContent = "";
+    toast("Password updated!"); $("#pwdF").reset(); $("#pwdMsg").textContent = ""; resetAllPasswordVisibility();
     checkAuth();
   }
   else { $("#pwdMsg").textContent = r?.error||"Failed"; }

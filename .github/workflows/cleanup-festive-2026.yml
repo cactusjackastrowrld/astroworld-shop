@@ -2,12 +2,24 @@ name: Auto-cleanup 2026-2027 Festive Themes
 
 on:
   schedule:
-    # Runs Jan 8 at 01:00 UTC (04:00 AM Kenya time, EAT)
-    - cron: '0 1 8 1 *'
+    # Runs 8 Jan at 01:17 UTC (04:17 Kenya time, EAT — off top of the hour)
+    - cron: '17 1 8 1 *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run strip, all validations, and headless Chrome smoke test without pushing'
+        required: false
+        default: false
+        type: boolean
+      test_pages_build:
+        description: 'Request a GitHub Pages build via API (safe to combine with dry_run to verify Pages rebuild)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+  pages: write
   actions: write
 
 jobs:
@@ -24,45 +36,101 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Checkout main
+      - name: Checkout target branch
         if: steps.guard.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.dry_run && github.ref_name || 'main' }}
+          fetch-depth: 0
 
-      - name: Strip FESTIVE2026 blocks from docs/index.html
+      - name: Setup Node.js 22 and puppeteer-core
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install puppeteer-core for headless Chrome smoke test
+        if: steps.guard.outputs.skip != 'true'
+        run: npm install --no-save puppeteer-core
+
+      - name: Self-test validator aborts on deliberately broken HTML
         if: steps.guard.outputs.skip != 'true'
         run: |
-          node -e '
-            const fs = require("fs");
-            const file = "docs/index.html";
-            const orig = fs.readFileSync(file, "utf8");
-            const cleaned = orig
-              .replace(/\n?\/\* FESTIVE2026:START \*\/[\s\S]*?\/\* FESTIVE2026:END \*\//g, "")
-              .replace(/\n?[ \t]*<!-- FESTIVE2026:START -->[\s\S]*?<!-- FESTIVE2026:END -->/g, "")
-              .replace(/\n{3,}/g, "\n\n");
-            if (cleaned !== orig) {
-              fs.writeFileSync(file, cleaned, "utf8");
-              console.log("Removed FESTIVE2026 blocks from docs/index.html");
-            } else {
-              console.log("No FESTIVE2026 blocks found — already clean.");
-            }
-          '
+          cp docs/index.html /tmp/broken-missing-book.html
+          sed -i 's/id="book"/id="gone"/g' /tmp/broken-missing-book.html
+          if node scripts/cleanup-festive-2026.mjs --file /tmp/broken-missing-book.html --skip-browser; then
+            echo "❌ Validator failed to catch missing id=book!"
+            exit 1
+          fi
+          cp docs/index.html /tmp/broken-script.html
+          sed -i 's/const PHONE =/const PHONE = {{{/' /tmp/broken-script.html
+          if node scripts/cleanup-festive-2026.mjs --file /tmp/broken-script.html --skip-browser; then
+            echo "❌ Validator failed to catch broken <script> syntax!"
+            exit 1
+          fi
+          rm -f /tmp/broken-missing-book.html /tmp/broken-script.html
+          echo "✅ Confirmed validator aborts on broken HTML and broken JS."
 
-      - name: Commit and push clean site to main
+      - name: Strip FESTIVE2026 blocks and run full validation + headless Chrome smoke test
         if: steps.guard.outputs.skip != 'true'
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            cp docs/index.html /tmp/dry-run-index.html
+            node scripts/cleanup-festive-2026.mjs --file /tmp/dry-run-index.html --write
+            rm -f /tmp/dry-run-index.html
+          else
+            PRE_SHA=$(git rev-parse HEAD)
+            echo "PRE_SHA=$PRE_SHA" >> "$GITHUB_ENV"
+            node scripts/cleanup-festive-2026.mjs --file docs/index.html --write
+          fi
+
+      - name: Create pre-festive-cleanup-2027 backup tag and push cleaned main
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
+        id: pushed
         run: |
           if [ -n "$(git status --porcelain docs/index.html)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -f pre-festive-cleanup-2027 "$PRE_SHA"
+            git push origin refs/tags/pre-festive-cleanup-2027 --force
             git add docs/index.html
             git commit -m "Auto-cleanup: remove 2026-2027 festive season themes after Jan 7, 2027"
             git push origin main
+            NEW_SHA=$(git rev-parse HEAD)
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "new_sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Disable this one-time cleanup workflow
-        if: steps.guard.outputs.skip != 'true'
+      - name: Ensure GitHub Pages rebuilds after push (or during Pages API test)
+        if: steps.guard.outputs.skip != 'true' && (steps.pushed.outputs.changed == 'true' || inputs.test_pages_build == true)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          sleep 4
+          LATEST=$(gh api "repos/${{ github.repository }}/pages/builds/latest" --jq '{status, commit, created_at}' || echo "{}")
+          echo "Pages build before explicit request: $LATEST"
+          TARGET_SHA="${{ steps.pushed.outputs.new_sha }}"
+          CURRENT_COMMIT=$(echo "$LATEST" | jq -r '.commit // empty')
+          if [ "${{ inputs.test_pages_build }}" = "true" ] || [ "$CURRENT_COMMIT" != "$TARGET_SHA" ]; then
+            echo "Requesting GitHub Pages build via Pages API..."
+            REQ=$(gh api -X POST "repos/${{ github.repository }}/pages/builds")
+            echo "Pages API response: $REQ"
+            sleep 3
+            AFTER=$(gh api "repos/${{ github.repository }}/pages/builds/latest" --jq '{status, commit, created_at, updated_at}')
+            echo "Pages build after explicit request: $AFTER"
+          else
+            echo "✅ GitHub Pages already triggered automatically for $TARGET_SHA."
+          fi
+
+      - name: Delete xmas-polish branches and disable workflow after real cleanup
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for br in $(git ls-remote --heads origin 'xmas-polish*' | awk '{sub("refs/heads/","",$2); print $2}'); do
+            echo "Deleting obsolete branch: $br"
+            git push origin --delete "$br" || true
+          done
           gh api -X PUT "repos/${{ github.repository }}/actions/workflows/cleanup-festive-2026.yml/disable" || true
