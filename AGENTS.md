@@ -29,3 +29,14 @@ This file is automatically read by Antigravity on any machine (Windows or Linux 
    npx supabase functions deploy shop-intake --no-verify-jwt
    npx supabase functions deploy shop-bot --no-verify-jwt
    ```
+
+## 4. Seasonal Festive Schedule (2026–2027) & Early Shutoff
+- **Schedule (Kenya time, `UTC+03:00`):** `docs/index.html` automatically runs three seasonal themes inside `FESTIVE2026:START` / `FESTIVE2026:END` markers using server time from `shop-feed`'s `Date` header (falling back to device clock):
+  - `festive-prep`: `2026-12-01 00:00` – `2026-12-24 23:59`
+  - `christmas`: `2026-12-25 00:00` – `2026-12-31 23:59`
+  - `newyear-2027`: `2027-01-01 00:00` – `2027-01-07 23:59`
+  - Returns to normal automatically at `2027-01-08 00:00+03:00`.
+- **Automatic code removal:** `.github/workflows/cleanup-festive-2026.yml` (backed by `scripts/cleanup-festive-2026.mjs`) runs at `04:17` Kenya time on **8 Jan 2027** (`17 1 8 1 *` UTC), tags `pre-festive-cleanup-2027`, strips & validates all `FESTIVE2026` blocks, pushes to `main`, triggers a GitHub Pages rebuild, deletes `xmas-polish*` branches, and disables itself.
+- **How to turn off early:**
+  - *Temporary switch-off:* Set `enabled: false` in `window.FESTIVE_CAMPAIGN` in `docs/index.html`, commit, and push to `main`.
+  - *Permanent removal early:* Open GitHub → **Actions** → **Auto-cleanup 2026-2027 Festive Themes** → **Run workflow** with `dry_run` unchecked (`false`), or run `gh workflow run cleanup-festive-2026.yml -f dry_run=false`.
